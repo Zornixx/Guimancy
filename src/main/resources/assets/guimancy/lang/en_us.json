@@ -1,0 +1,57 @@
+{
+  "slotonomicon.configuration.show_alphabetical_button": "Show Alphabetical Button",
+  "slotonomicon.configuration.show_categorical_button": "Show Categorical Button",
+  "slotonomicon.configuration.show_durability_button": "Show Durability Button",
+  "slotonomicon.configuration.show_stack_size_button": "Show Stack Size Button",
+  "slotonomicon.configuration.show_enchantment_button": "Show Enchantment Button",
+  "slotonomicon.configuration.show_rarity_button": "Show Rarity Button",
+
+  "slotonomicon.configuration.include_hotbar_when_sorting": "Include Hotbar When Sorting",
+
+  "slotonomicon.configuration.include_hotbar_when_depositing": "Include Hotbar When Depositing",
+  "slotonomicon.configuration.include_hotbar_when_withdrawing": "Include Hotbar When Withdrawing",
+
+  "slotonomicon.configuration.include_hotbar_when_dragging_out": "Include Hotbar When Dragging Items Out of Player Inventory",
+  "slotonomicon.configuration.include_hotbar_when_dragging_in": "Include Hotbar When Dragging Items Into Player Inventory",
+
+  "slotonomicon.configuration.include_hotbar_when_double_click_out": "Include Hotbar When Double-Click Transferring Items Out of Player Inventory",
+  "slotonomicon.configuration.include_hotbar_when_double_click_in": "Include Hotbar When Double-Click Transferring Items Into Player Inventory",
+
+  "slotonomicon.configuration.category_order": "Category Order",
+
+  "slotonomicon.configuration.enable_building_blocks": "Enable Building Blocks",
+  "slotonomicon.configuration.enable_natural_materials": "Enable Natural Materials",
+  "slotonomicon.configuration.enable_ores_resources": "Enable Ores & Resources",
+  "slotonomicon.configuration.enable_crafting_materials": "Enable Crafting Materials",
+  "slotonomicon.configuration.enable_tools_weapons": "Enable Tools & Weapons",
+  "slotonomicon.configuration.enable_armor_equipment": "Enable Armor & Equipment",
+  "slotonomicon.configuration.enable_food_consumables": "Enable Food & Consumables",
+  "slotonomicon.configuration.enable_redstone_mechanisms": "Enable Redstone & Mechanisms",
+  "slotonomicon.configuration.enable_farming_mob_drops": "Enable Farming & Mob Drops",
+
+  "slotonomicon.configuration.item_category_overrides": "Item Category Overrides",
+  "slotonomicon.configuration.custom_categories": "Custom Categories",
+  "slotonomicon.configuration.disabled_custom_categories": "Disabled Custom Categories",
+
+  "slotonomicon.configuration.item_tag_category_rules": "Item Tag Category Rules",
+  "slotonomicon.configuration.item_namespace_category_rules": "Mod Namespace Category Rules",
+  "slotonomicon.configuration.show_matching_transfer_button": "Show Matching Transfer Buttons",
+  "slotonomicon.configuration.include_hotbar_when_matching_transfer_out": "Include Hotbar When Matching Items Out of Player Inventory",
+  "slotonomicon.configuration.include_hotbar_when_matching_transfer_in": "Include Hotbar When Matching Items Into Player Inventory",
+
+  "key.category.slotonomicon.sorting": "Slotonomicon Sorting",
+
+  "key.slotonomicon.player_alphabetical": "Sort Player Inventory: Alphabetical",
+  "key.slotonomicon.player_categorical": "Sort Player Inventory: Categorical",
+  "key.slotonomicon.player_durability": "Sort Player Inventory: Durability",
+  "key.slotonomicon.player_stack_size": "Sort Player Inventory: Stack Size",
+  "key.slotonomicon.player_enchantment": "Sort Player Inventory: Enchantment",
+  "key.slotonomicon.player_rarity": "Sort Player Inventory: Rarity",
+
+  "key.slotonomicon.container_alphabetical": "Sort Open Container: Alphabetical",
+  "key.slotonomicon.container_categorical": "Sort Open Container: Categorical",
+  "key.slotonomicon.container_durability": "Sort Open Container: Durability",
+  "key.slotonomicon.container_stack_size": "Sort Open Container: Stack Size",
+  "key.slotonomicon.container_enchantment": "Sort Open Container: Enchantment",
+  "key.slotonomicon.container_rarity": "Sort Open Container: Rarity"
+}
