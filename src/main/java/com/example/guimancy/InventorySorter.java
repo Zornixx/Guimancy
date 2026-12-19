@@ -745,23 +745,82 @@ public final class InventorySorter {
         }
 
         swapWithOffhand(minecraft, player, menu, firstSlot);
-        if (!ItemStack.matches(menu.getSlot(firstSlot).getItem(), offhandBefore)
-                || !ItemStack.matches(player.getOffhandItem(), firstBefore)) {
+        if (!matchesSwapState(menu, player, firstSlot, secondSlot,
+                offhandBefore, secondBefore, firstBefore)) {
+            Guimancy.LOGGER.warn(
+                    "First offhand swap was rejected; no safe rollback state could be confirmed for slots {} and {}",
+                    firstSlot, secondSlot
+            );
             return false;
         }
 
         swapWithOffhand(minecraft, player, menu, secondSlot);
-        if (!ItemStack.matches(menu.getSlot(secondSlot).getItem(), firstBefore)
-                || !ItemStack.matches(player.getOffhandItem(), secondBefore)) {
+        if (!matchesSwapState(menu, player, firstSlot, secondSlot,
+                offhandBefore, firstBefore, secondBefore)) {
+            // The first exchange is known to have succeeded, while the second
+            // one did not reach its expected state. Restore the first slot.
+            if (matchesSwapState(menu, player, firstSlot, secondSlot,
+                    offhandBefore, secondBefore, firstBefore)) {
+                swapWithOffhand(minecraft, player, menu, firstSlot);
+                if (!matchesSwapState(menu, player, firstSlot, secondSlot,
+                        firstBefore, secondBefore, offhandBefore)) {
+                    Guimancy.LOGGER.error(
+                            "Rollback after a rejected second swap did not restore slots {} and {}",
+                            firstSlot, secondSlot
+                    );
+                }
+            }
+            Guimancy.LOGGER.warn(
+                    "Second offhand swap was rejected while sorting slots {} and {}; attempted a guarded rollback",
+                    firstSlot, secondSlot
+            );
             return false;
         }
 
         swapWithOffhand(minecraft, player, menu, firstSlot);
+        if (matchesSwapState(menu, player, firstSlot, secondSlot,
+                secondBefore, firstBefore, offhandBefore)
+                && menu.getCarried().isEmpty()) {
+            return true;
+        }
 
-        return ItemStack.matches(menu.getSlot(firstSlot).getItem(), secondBefore)
-                && ItemStack.matches(menu.getSlot(secondSlot).getItem(), firstBefore)
-                && ItemStack.matches(player.getOffhandItem(), offhandBefore)
-                && menu.getCarried().isEmpty();
+        // If the final exchange did not happen, the two earlier exchanges are
+        // still known to be in their intermediate state. Roll them back in
+        // reverse order, but only while each exact expected state is present.
+        if (matchesSwapState(menu, player, firstSlot, secondSlot,
+                offhandBefore, firstBefore, secondBefore)) {
+            swapWithOffhand(minecraft, player, menu, secondSlot);
+            if (matchesSwapState(menu, player, firstSlot, secondSlot,
+                    offhandBefore, secondBefore, firstBefore)) {
+                swapWithOffhand(minecraft, player, menu, firstSlot);
+            }
+        }
+        if (!matchesSwapState(menu, player, firstSlot, secondSlot,
+                firstBefore, secondBefore, offhandBefore)) {
+            Guimancy.LOGGER.error(
+                    "Rollback after a rejected final swap could not confirm restoration of slots {} and {}",
+                    firstSlot, secondSlot
+            );
+        }
+        Guimancy.LOGGER.warn(
+                "Final offhand swap was rejected while sorting slots {} and {}; attempted a guarded rollback",
+                firstSlot, secondSlot
+        );
+        return false;
+    }
+
+    private static boolean matchesSwapState(
+            AbstractContainerMenu menu,
+            LocalPlayer player,
+            int firstSlot,
+            int secondSlot,
+            ItemStack expectedFirst,
+            ItemStack expectedSecond,
+            ItemStack expectedOffhand
+    ) {
+        return ItemStack.matches(menu.getSlot(firstSlot).getItem(), expectedFirst)
+                && ItemStack.matches(menu.getSlot(secondSlot).getItem(), expectedSecond)
+                && ItemStack.matches(player.getOffhandItem(), expectedOffhand);
     }
 
     private static void swapWithOffhand(

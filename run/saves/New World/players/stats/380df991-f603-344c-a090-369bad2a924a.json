@@ -1,0 +1,23 @@
+{
+  "stats": {
+    "minecraft:custom": {
+      "minecraft:time_since_rest": 11796,
+      "minecraft:walk_one_cm": 1268,
+      "minecraft:total_world_time": 7946,
+      "minecraft:leave_game": 1,
+      "minecraft:fly_one_cm": 1916,
+      "minecraft:crouch_one_cm": 82,
+      "minecraft:sneak_time": 18,
+      "minecraft:play_time": 5898,
+      "minecraft:open_shulker_box": 5,
+      "minecraft:jump": 3,
+      "minecraft:time_since_death": 5898
+    },
+    "minecraft:used": {
+      "minecraft:chest": 3,
+      "minecraft:furnace": 1,
+      "minecraft:shulker_box": 1
+    }
+  },
+  "DataVersion": 5023
+}

@@ -32,6 +32,17 @@ public final class QuickDepositHandler {
     private static final int LEFT_MOUSE_BUTTON =
             InputConstants.MOUSE_BUTTON_LEFT;
 
+    /**
+     * KeyMapping's held state is cleared while screens are open. Read the
+     * physical keyboard state for the key currently assigned to the mapping.
+     */
+    private static boolean isTransferModifierDown() {
+        InputConstants.Key key = SortKeyMappings.TRANSFER_ALL_MODIFIER.getKey();
+        return key.getType() == InputConstants.Type.KEYBOARD
+                && !key.equals(InputConstants.UNKNOWN)
+                && InputConstants.isKeyDown(key.getValue());
+    }
+
 
 
     @SubscribeEvent
@@ -46,7 +57,7 @@ public final class QuickDepositHandler {
         Minecraft minecraft = Minecraft.getInstance();
 
         if (!GuimancyClient.areGuiButtonsVisible()
-                || !SortKeyMappings.TRANSFER_ALL_MODIFIER.isDown()) {
+                || !isTransferModifierDown()) {
             return;
         }
 

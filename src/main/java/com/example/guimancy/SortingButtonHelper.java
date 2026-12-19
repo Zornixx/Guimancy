@@ -43,9 +43,15 @@ public final class SortingButtonHelper {
                 ScaledTextButton.DEFAULT_TEXT_SCALE
         );
 
-        button.setTooltip(Tooltip.create(
-                Component.translatable(mode.tooltipTranslationKey())
-        ));
+        var tooltipText = Component.translatable(mode.tooltipTranslationKey());
+        if (mode == SortingMode.CATEGORICAL) {
+            for (SortingCategory category : SortingCategories.getAll()) {
+                if (Config.isCategoryEnabled(category)) {
+                    tooltipText.append(Component.literal("\n• " + category.displayName()));
+                }
+            }
+        }
+        button.setTooltip(Tooltip.create(tooltipText));
 
         SortButtonController.configureHighlight(button);
         event.addListener(button);

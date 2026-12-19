@@ -79,22 +79,35 @@ public final class ContainerScreenEvents {
         }
 
         // One- and two-row chest menus have little vertical space between the
-        // container slots and the player's inventory. Split the six container
-        // sorting buttons into two short columns in those menus.
-        boolean useTwoColumns = menu instanceof ChestMenu chestMenu
+        // container slots and the player's inventory. Place their buttons in
+        // compact grids outside the right edge of the container panel. A one-row
+        // menu needs three columns of two; a two-row menu uses two columns of up
+        // to three.
+        boolean isShortChest = menu instanceof ChestMenu chestMenu
                 && chestMenu.getRowCount() < 3;
-        if (useTwoColumns) {
-            int firstColumnCount = Math.min(3, visibleContainerModes.size());
+        if (isShortChest) {
+            boolean oneRow = ((ChestMenu) menu).getRowCount() == 1;
+            int firstColumnCount = oneRow
+                    ? 2
+                    : Math.min(3, visibleContainerModes.size());
+            int horizontalStep = InventoryButtonLayout.BUTTON_WIDTH
+                    + InventoryButtonLayout.BUTTON_GAP + 2;
+            int verticalStep = InventoryButtonLayout.BUTTON_HEIGHT
+                    + InventoryButtonLayout.BUTTON_GAP;
+
             for (int index = 0; index < visibleContainerModes.size(); index++) {
                 SortingMode mode = visibleContainerModes.get(index);
-                int column = index < firstColumnCount ? 0 : 1;
-                int row = column == 0 ? index : index - firstColumnCount;
-                int buttonX = containerButtonX
-                        - column * (InventoryButtonLayout.BUTTON_WIDTH
-                        + InventoryButtonLayout.BUTTON_GAP + 2);
-                int buttonY = containerButtonY
-                        + row * (InventoryButtonLayout.BUTTON_HEIGHT
-                        + InventoryButtonLayout.BUTTON_GAP);
+                int column;
+                int row;
+                if (oneRow) {
+                    column = index / 2;
+                    row = index % 2;
+                } else {
+                    column = index < firstColumnCount ? 0 : 1;
+                    row = column == 0 ? index : index - firstColumnCount;
+                }
+                int buttonX = containerButtonX + column * horizontalStep;
+                int buttonY = containerButtonY + row * verticalStep;
                 SortingButtonHelper.addSortButton(
                         event,
                         screen,

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -42,7 +43,9 @@ public final class SortKeyInputHandler {
         KeyEvent keyEvent = event.getKeyEvent();
         InputConstants.Key pressedKey = InputConstants.getKey(keyEvent);
 
-        if (SortKeyMappings.TOGGLE_GUI_BUTTONS.isActiveAndMatches(pressedKey)) {
+        if (screen instanceof AbstractContainerScreen<?> containerScreen
+                && !ContainerMenuSafety.isIgnored(containerScreen)
+                && SortKeyMappings.TOGGLE_GUI_BUTTONS.isActiveAndMatches(pressedKey)) {
             GuimancyClient.toggleGuiButtons();
             event.setCanceled(true);
             return;
