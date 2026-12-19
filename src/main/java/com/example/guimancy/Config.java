@@ -19,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
 @EventBusSubscriber(modid = Guimancy.MODID)
 public final class Config {
@@ -37,43 +38,50 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue SHOW_ALPHABETICAL_BUTTON =
             defineButtonToggle(
                     "showAlphabeticalButton",
-                    "guimancy.configuration.show_alphabetical_button"
+                    "guimancy.configuration.show_alphabetical_button",
+                    "Show the alphabetical sorting button."
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_CATEGORICAL_BUTTON =
             defineButtonToggle(
                     "showCategoricalButton",
-                    "guimancy.configuration.show_categorical_button"
+                    "guimancy.configuration.show_categorical_button",
+                    "Show the category-based sorting button."
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_DURABILITY_BUTTON =
             defineButtonToggle(
                     "showDurabilityButton",
-                    "guimancy.configuration.show_durability_button"
+                    "guimancy.configuration.show_durability_button",
+                    "Show the durability sorting button."
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_STACK_SIZE_BUTTON =
             defineButtonToggle(
                     "showStackSizeButton",
-                    "guimancy.configuration.show_stack_size_button"
+                    "guimancy.configuration.show_stack_size_button",
+                    "Show the stack-size sorting button."
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_ENCHANTMENT_BUTTON =
             defineButtonToggle(
                     "showEnchantmentButton",
-                    "guimancy.configuration.show_enchantment_button"
+                    "guimancy.configuration.show_enchantment_button",
+                    "Show the enchantment sorting button."
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_RARITY_BUTTON =
             defineButtonToggle(
                     "showRarityButton",
-                    "guimancy.configuration.show_rarity_button"
+                    "guimancy.configuration.show_rarity_button",
+                    "Show the item-rarity sorting button."
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_MATCHING_TRANSFER_BUTTON =
             defineButtonToggle(
                     "showMatchingTransferButton",
-                    "guimancy.configuration.show_matching_transfer_button"
+                    "guimancy.configuration.show_matching_transfer_button",
+                    "Show the matching-item transfer buttons."
             );
 
 
@@ -205,55 +213,64 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue ENABLE_BUILDING_BLOCKS =
             defineCategoryToggle(
                     "enableBuildingBlocks",
-                    "guimancy.configuration.enable_building_blocks"
+                    "guimancy.configuration.enable_building_blocks",
+                    "Include building blocks in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_NATURAL_MATERIALS =
             defineCategoryToggle(
                     "enableNaturalMaterials",
-                    "guimancy.configuration.enable_natural_materials"
+                    "guimancy.configuration.enable_natural_materials",
+                    "Include natural materials in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_ORES_RESOURCES =
             defineCategoryToggle(
                     "enableOresResources",
-                    "guimancy.configuration.enable_ores_resources"
+                    "guimancy.configuration.enable_ores_resources",
+                    "Include ores and resource items in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_CRAFTING_MATERIALS =
             defineCategoryToggle(
                     "enableCraftingMaterials",
-                    "guimancy.configuration.enable_crafting_materials"
+                    "guimancy.configuration.enable_crafting_materials",
+                    "Include crafting materials in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_TOOLS_WEAPONS =
             defineCategoryToggle(
                     "enableToolsWeapons",
-                    "guimancy.configuration.enable_tools_weapons"
+                    "guimancy.configuration.enable_tools_weapons",
+                    "Include tools and weapons in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_ARMOR_EQUIPMENT =
             defineCategoryToggle(
                     "enableArmorEquipment",
-                    "guimancy.configuration.enable_armor_equipment"
+                    "guimancy.configuration.enable_armor_equipment",
+                    "Include armor and equipment in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_FOOD_CONSUMABLES =
             defineCategoryToggle(
                     "enableFoodConsumables",
-                    "guimancy.configuration.enable_food_consumables"
+                    "guimancy.configuration.enable_food_consumables",
+                    "Include food and consumables in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_REDSTONE_MECHANISMS =
             defineCategoryToggle(
                     "enableRedstoneMechanisms",
-                    "guimancy.configuration.enable_redstone_mechanisms"
+                    "guimancy.configuration.enable_redstone_mechanisms",
+                    "Include redstone components and mechanisms in categorical sorting."
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_FARMING_MOB_DROPS =
             defineCategoryToggle(
                     "enableFarmingMobDrops",
-                    "guimancy.configuration.enable_farming_mob_drops"
+                    "guimancy.configuration.enable_farming_mob_drops",
+                    "Include farming items and mob drops in categorical sorting."
             );
 
 
@@ -410,14 +427,33 @@ public final class Config {
     private static volatile Map<String, SortingCategory> namespaceRuleCache = Map.of();
     private static volatile Map<String, SortingCategory> categoryCache = Map.of();
 
+    private static volatile boolean itemTagsAvailable;
+
     @SubscribeEvent
     public static void onConfigLoading(ModConfigEvent.Loading event) {
         rebuildRuleCaches();
+        if (itemTagsAvailable) {
+            validateConfiguredItemTags();
+        }
     }
 
     @SubscribeEvent
     public static void onConfigReloading(ModConfigEvent.Reloading event) {
         rebuildRuleCaches();
+        if (itemTagsAvailable) {
+            validateConfiguredItemTags();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onTagsUpdated(TagsUpdatedEvent event) {
+        // In singleplayer the tag data is shared between the integrated server
+        // and client. NeoForge asks static-data listeners to update it once.
+        if (!event.shouldUpdateStaticData()) {
+            return;
+        }
+        itemTagsAvailable = true;
+        validateConfiguredItemTags();
     }
 
     public static SortingCategory getCachedCategoryById(String id) {
@@ -458,9 +494,6 @@ public final class Config {
                     Guimancy.LOGGER.warn("Ignoring Guimancy tag rule '{}': invalid tag id", entry);
                 } else {
                     TagKey<Item> tag = ItemTags.create(tagId);
-                    if (BuiltInRegistries.ITEM.get(tag).isEmpty()) {
-                        Guimancy.LOGGER.warn("Guimancy item tag rule '{}' is not currently present in the item registry tags", entry);
-                    }
                     tagRules.add(new TagCategoryRule(tag, category));
                 }
             });
@@ -484,6 +517,37 @@ public final class Config {
             });
         }
         namespaceRuleCache = Map.copyOf(namespaceRules);
+    }
+
+    /**
+     * Checks configured tag overrides only after the active world's tags have
+     * been loaded. Running this during ModConfigEvent.Loading causes false
+     * warnings because item tags are not available yet.
+     */
+    private static void validateConfiguredItemTags() {
+        Map<String, SortingCategory> categories = new HashMap<>();
+        for (SortingCategory category : SortingCategories.getAll()) {
+            categories.put(category.id(), category);
+        }
+
+        for (String entry : ITEM_TAG_CATEGORY_RULES.get()) {
+            ConfigRuleParser.parseIdentifierRule(entry).ifPresent(rule -> {
+                if (!categories.containsKey(rule.categoryId())) {
+                    return; // rebuildRuleCaches already reports this.
+                }
+                Identifier tagId = Identifier.tryParse(rule.identifier());
+                if (tagId == null) {
+                    return; // Config validation and rebuildRuleCaches handle malformed IDs.
+                }
+                TagKey<Item> tag = ItemTags.create(tagId);
+                if (BuiltInRegistries.ITEM.get(tag).isEmpty()) {
+                    Guimancy.LOGGER.warn(
+                            "Guimancy item tag rule '{}' is not present in the active world's item tags",
+                            entry
+                    );
+                }
+            });
+        }
     }
 
     public static boolean isIgnoredContainerTitle(String title) {
@@ -510,11 +574,12 @@ public final class Config {
 
     private static ModConfigSpec.BooleanValue defineButtonToggle(
             String configName,
-            String translationKey
+            String translationKey,
+            String comment
     ) {
 
         return BUILDER
-                .comment("Whether this sorting button is displayed.")
+                .comment(comment)
                 .translation(translationKey)
                 .define(configName, true);
     }
@@ -536,11 +601,12 @@ public final class Config {
 
     private static ModConfigSpec.BooleanValue defineCategoryToggle(
             String configName,
-            String translationKey
+            String translationKey,
+            String comment
     ) {
 
         return BUILDER
-                .comment("Whether this category is used during categorical sorting.")
+                .comment(comment)
                 .translation(translationKey)
                 .define(configName, true);
     }

@@ -9,7 +9,7 @@ The player inventory and supported container screens have separate sorting butto
 
 Sorting direction starts ascending whenever a different target or sorting mode is selected. Repeating the same mode on the same target alternates direction. Changing between player and container sorting resets the next action to ascending.
 
-The hotbar is excluded from sorting by default. Each sorting mode can be hidden independently in the client config.
+The hotbar is excluded from sorting by default. Each sorting mode can be hidden independently in the client config. To avoid conflicts with text fields such as the recipe-book search box, prefer function keys or modifier combinations for sorting shortcuts rather than single letters.
 
 ## Transfer shortcuts
 

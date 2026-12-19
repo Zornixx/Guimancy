@@ -47,6 +47,11 @@ public final class ItemCategoryClassifier {
                     ItemCategoryClassifier::isBuildingBlock)
     );
 
+    /** Vanilla tools that may lack the TOOL/WEAPON data components on servers without convention tags. */
+    private static final Set<String> VANILLA_TOOL_ITEMS = Set.of(
+            "bow", "crossbow", "shield", "fishing_rod", "flint_and_steel", "brush"
+    );
+
     private static final Set<String> VANILLA_RESOURCE_ITEMS = Set.of(
             "diamond", "emerald", "lapis_lazuli", "coal", "charcoal",
             "quartz", "amethyst_shard", "prismarine_shard",
@@ -59,19 +64,18 @@ public final class ItemCategoryClassifier {
             "iron_nugget", "gold_nugget", "stick", "leather",
             "rabbit_hide", "blaze_powder", "gunpowder", "brick",
             "clay_ball", "flint", "paper", "bone_meal",
-            "glowstone_dust", "sugar"
+            "glowstone_dust", "sugar", "copper_nugget", "nether_brick",
+            "resin_brick", "string", "blaze_rod", "breeze_rod"
     );
 
     private static final Set<String> VANILLA_FARMING_AND_DROPS = Set.of(
-            "wheat", "wheat_seeds", "beetroot", "beetroot_seeds",
-            "melon_seeds", "pumpkin_seeds", "pumpkin", "melon_slice",
-            "carrot", "potato", "poisonous_potato", "egg", "bone",
-            "rotten_flesh", "spider_eye", "string", "feather",
-            "rabbit_foot", "rabbit", "ink_sac", "glow_ink_sac",
-            "honeycomb", "honey_bottle", "blaze_rod", "breeze_rod",
+            "wheat", "wheat_seeds", "beetroot_seeds", "melon_seeds",
+            "pumpkin_seeds", "pumpkin", "egg", "bone", "feather",
+            "rabbit_foot", "ink_sac", "glow_ink_sac", "honeycomb",
             "slime_ball", "magma_cream", "ender_pearl", "ghast_tear",
             "phantom_membrane", "nautilus_shell", "shulker_shell",
-            "totem_of_undying"
+            "totem_of_undying", "sugar_cane", "cactus", "nether_wart",
+            "cocoa_beans", "torchflower_seeds", "pitcher_pod"
     );
 
     /**
@@ -125,6 +129,7 @@ public final class ItemCategoryClassifier {
     private static boolean isToolOrWeapon(ItemStack stack) {
         return stack.has(DataComponents.TOOL)
                 || stack.has(DataComponents.WEAPON)
+                || isVanillaItem(stack, VANILLA_TOOL_ITEMS)
                 || stack.is(Tags.Items.TOOLS)
                 || stack.is(Tags.Items.MELEE_WEAPON_TOOLS)
                 || stack.is(Tags.Items.RANGED_WEAPON_TOOLS)
@@ -143,7 +148,8 @@ public final class ItemCategoryClassifier {
 
     private static boolean isFoodOrConsumable(ItemStack stack) {
         return stack.has(DataComponents.FOOD)
-                || stack.has(DataComponents.POTION_CONTENTS)
+                || (stack.has(DataComponents.POTION_CONTENTS)
+                && !stack.is(ItemTags.ARROWS))
                 || stack.is(Tags.Items.FOODS)
                 || stack.is(Tags.Items.DRINKS)
                 || stack.is(Tags.Items.POTIONS);
@@ -258,8 +264,7 @@ public final class ItemCategoryClassifier {
                 || stack.is(ItemTags.CONCRETE_SLABS)
                 || stack.is(ItemTags.CONCRETE_POWDERS)
                 || stack.is(Items.SMOOTH_STONE)
-                || stack.is(Items.SMOOTH_STONE_SLAB)
-                || stack.getItem() instanceof BlockItem;
+                || stack.is(Items.SMOOTH_STONE_SLAB);
     }
 
     private static boolean isVanillaDye(ItemStack stack) {

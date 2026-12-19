@@ -1,0 +1,85 @@
+#Whether this sorting button is displayed.
+showAlphabeticalButton = true
+#Whether this sorting button is displayed.
+showCategoricalButton = true
+#Whether this sorting button is displayed.
+showDurabilityButton = false
+#Whether this sorting button is displayed.
+showStackSizeButton = false
+#Whether this sorting button is displayed.
+showEnchantmentButton = false
+#Whether this sorting button is displayed.
+showRarityButton = false
+#Whether this sorting button is displayed.
+showMatchingTransferButton = true
+#Controls whether hotbar slots participate in sorting.
+includeHotbarWhenSorting = false
+#Controls whether Space+click deposits hotbar items.
+includeHotbarWhenDepositing = false
+#Controls whether Space+click withdrawals may use hotbar slots.
+includeHotbarWhenWithdrawing = false
+#Controls whether Shift+drag may take items from the hotbar.
+includeHotbarWhenDraggingOut = true
+#Controls whether Shift+drag may place items into the hotbar.
+includeHotbarWhenDraggingIn = true
+#Controls whether Shift+double-click may take items from the hotbar.
+includeHotbarWhenDoubleClickOut = true
+#Controls whether Shift+double-click may place items into the hotbar.
+includeHotbarWhenDoubleClickIn = true
+#Controls whether matching-item deposits may use the hotbar.
+includeHotbarWhenMatchingTransferOut = false
+#Controls whether matching-item withdrawals may use the hotbar.
+includeHotbarWhenMatchingTransferIn = false
+#Player-created sorting categories.
+#Format: category_id=Display Name
+customCategories = []
+#Determines the order of categories during categorical sorting.
+#Categories appearing earlier have higher priority.
+#Custom category IDs are supported.
+categoryOrder = ["building_blocks", "natural_materials", "ores_resources", "crafting_materials", "tools_weapons", "armor_equipment", "food_consumables", "redstone_mechanisms", "farming_mob_drops", "miscellaneous"]
+#Whether this category is used during categorical sorting.
+enableBuildingBlocks = true
+#Whether this category is used during categorical sorting.
+enableNaturalMaterials = true
+#Whether this category is used during categorical sorting.
+enableOresResources = true
+#Whether this category is used during categorical sorting.
+enableCraftingMaterials = true
+#Whether this category is used during categorical sorting.
+enableToolsWeapons = true
+#Whether this category is used during categorical sorting.
+enableArmorEquipment = true
+#Whether this category is used during categorical sorting.
+enableFoodConsumables = true
+#Whether this category is used during categorical sorting.
+enableRedstoneMechanisms = true
+#Whether this category is used during categorical sorting.
+enableFarmingMobDrops = true
+#IDs of custom categories that should be disabled.
+#Items assigned to disabled categories move into Miscellaneous.
+disabledCustomCategories = []
+#Assign individual items to sorting categories.
+#Format: namespace:item_id=category_id
+#Individual overrides take priority over tag rules.
+itemCategoryOverrides = []
+#Assign all items belonging to an item tag to a category.
+#Format: namespace:tag_id=category_id
+#If multiple rules match, the last matching rule wins.
+itemTagCategoryRules = []
+#Assign all items from a mod namespace to a category.
+#Format: namespace=category_id
+#Example: create=modded_resources
+#If multiple rules match, the last matching rule wins.
+itemNamespaceCategoryRules = []
+#Enable Shift+drag item transfers.
+enableDragTransfer = true
+#Enable Shift+double-click matching-item transfers.
+enableDoubleClickTransfer = true
+#Show equipped armor beside the hotbar.
+showArmorHud = true
+#Outline hunger icons covered by saturation.
+showSaturationOutline = true
+#Container screen title fragments that Guimancy should ignore.
+#Useful for shop, kit, navigation, and other plugin menus.
+#Matching is case-insensitive and uses contains().
+ignoredContainerTitles = []
