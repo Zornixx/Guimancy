@@ -1,11 +1,14 @@
 package com.example.guimancy;
 
 import java.util.List;
-import java.util.function.Predicate;
+import java.util.Set;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.ItemTags;
-
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,122 +22,110 @@ public final class ItemCategoryClassifier {
 
     private record CategoryRule(
             SortingCategory category,
-            Predicate<ItemStack> condition
+            java.util.function.Predicate<ItemStack> condition
     ) {
     }
 
     private static final List<CategoryRule> DEFAULT_RULES = List.of(
-
-            new CategoryRule(
-                    SortingCategory.ARMOR_EQUIPMENT,
-                    ItemCategoryClassifier::isArmor
-            ),
-
-            new CategoryRule(
-                    SortingCategory.TOOLS_WEAPONS,
-                    ItemCategoryClassifier::isToolOrWeapon
-            ),
-
-            new CategoryRule(
-                    SortingCategory.FOOD_CONSUMABLES,
-                    ItemCategoryClassifier::isFoodOrConsumable
-            ),
-
-            new CategoryRule(
-                    SortingCategory.REDSTONE_MECHANISMS,
-                    ItemCategoryClassifier::isRedstone
-            ),
-
-            new CategoryRule(
-                    SortingCategory.ORES_RESOURCES,
-                    ItemCategoryClassifier::isResource
-            ),
-
-            new CategoryRule(
-                    SortingCategory.CRAFTING_MATERIALS,
-                    ItemCategoryClassifier::isCraftingMaterial
-            ),
-
-            new CategoryRule(
-                    SortingCategory.FARMING_MOB_DROPS,
-                    ItemCategoryClassifier::isFarmingOrMobDrop
-            ),
-
-            new CategoryRule(
-                    SortingCategory.NATURAL_MATERIALS,
-                    ItemCategoryClassifier::isNaturalMaterial
-            ),
-
-            new CategoryRule(
-                    SortingCategory.BUILDING_BLOCKS,
-                    ItemCategoryClassifier::isBuildingBlock
-            )
+            new CategoryRule(SortingCategory.ARMOR_EQUIPMENT,
+                    ItemCategoryClassifier::isArmor),
+            new CategoryRule(SortingCategory.TOOLS_WEAPONS,
+                    ItemCategoryClassifier::isToolOrWeapon),
+            new CategoryRule(SortingCategory.FOOD_CONSUMABLES,
+                    ItemCategoryClassifier::isFoodOrConsumable),
+            new CategoryRule(SortingCategory.REDSTONE_MECHANISMS,
+                    ItemCategoryClassifier::isRedstone),
+            new CategoryRule(SortingCategory.ORES_RESOURCES,
+                    ItemCategoryClassifier::isResource),
+            new CategoryRule(SortingCategory.CRAFTING_MATERIALS,
+                    ItemCategoryClassifier::isCraftingMaterial),
+            new CategoryRule(SortingCategory.FARMING_MOB_DROPS,
+                    ItemCategoryClassifier::isFarmingOrMobDrop),
+            new CategoryRule(SortingCategory.NATURAL_MATERIALS,
+                    ItemCategoryClassifier::isNaturalMaterial),
+            new CategoryRule(SortingCategory.BUILDING_BLOCKS,
+                    ItemCategoryClassifier::isBuildingBlock)
     );
 
+    private static final Set<String> VANILLA_RESOURCE_ITEMS = Set.of(
+            "diamond", "emerald", "lapis_lazuli", "coal", "charcoal",
+            "quartz", "amethyst_shard", "prismarine_shard",
+            "prismarine_crystals", "raw_iron", "raw_copper", "raw_gold",
+            "nether_star", "echo_shard", "resin_clump"
+    );
+
+    private static final Set<String> VANILLA_CRAFTING_ITEMS = Set.of(
+            "iron_ingot", "gold_ingot", "copper_ingot", "netherite_ingot",
+            "iron_nugget", "gold_nugget", "stick", "leather",
+            "rabbit_hide", "blaze_powder", "gunpowder", "brick",
+            "clay_ball", "flint", "paper", "bone_meal",
+            "glowstone_dust", "sugar"
+    );
+
+    private static final Set<String> VANILLA_FARMING_AND_DROPS = Set.of(
+            "wheat", "wheat_seeds", "beetroot", "beetroot_seeds",
+            "melon_seeds", "pumpkin_seeds", "pumpkin", "melon_slice",
+            "carrot", "potato", "poisonous_potato", "egg", "bone",
+            "rotten_flesh", "spider_eye", "string", "feather",
+            "rabbit_foot", "rabbit", "ink_sac", "glow_ink_sac",
+            "honeycomb", "honey_bottle", "blaze_rod", "breeze_rod",
+            "slime_ball", "magma_cream", "ender_pearl", "ghast_tear",
+            "phantom_membrane", "nautilus_shell", "shulker_shell",
+            "totem_of_undying"
+    );
 
     /**
-     * Determines the effective category of an ItemStack.
-     *
      * Classification priority:
-     *
-     * 1. Individual item overrides.
-     * 2. Custom item tag rules.
-     * 3. Mod namespace rules.
-     * 4. Automatic classification.
-     * 5. Miscellaneous fallback.
+     * item override, tag override, namespace override, automatic rules,
+     * then Miscellaneous.
      */
     public static SortingCategory classify(ItemStack stack) {
-
         if (stack == null || stack.isEmpty()) {
             return SortingCategory.MISCELLANEOUS;
         }
 
-        // First: Individual item overrides.
-        SortingCategory itemOverride =
-                Config.getItemCategoryOverride(stack);
-
+        SortingCategory itemOverride = Config.getItemCategoryOverride(stack);
         if (itemOverride != null) {
             return itemOverride;
         }
 
-        // Second: Item tag rules.
-        SortingCategory tagOverride =
-                Config.getItemTagCategoryOverride(stack);
-
+        SortingCategory tagOverride = Config.getItemTagCategoryOverride(stack);
         if (tagOverride != null) {
             return tagOverride;
         }
 
-        // Third: Mod namespace rules.
-        SortingCategory namespaceOverride =
-                Config.getItemNamespaceCategoryOverride(stack);
-
+        SortingCategory namespaceOverride = Config.getItemNamespaceCategoryOverride(stack);
         if (namespaceOverride != null) {
             return namespaceOverride;
         }
 
-        // Fourth: Automatic classification.
         for (CategoryRule rule : DEFAULT_RULES) {
-
             if (rule.condition().test(stack)) {
                 return rule.category();
             }
         }
 
-        // Finally: Miscellaneous.
+        // Any remaining block item is a buildable block unless a more specific
+        // rule above already classified it as natural material or a resource.
+        if (stack.getItem() instanceof BlockItem) {
+            return SortingCategory.BUILDING_BLOCKS;
+        }
+
         return SortingCategory.MISCELLANEOUS;
     }
 
-
     private static boolean isArmor(ItemStack stack) {
-
-        return stack.is(Tags.Items.ARMORS);
+        return stack.is(Tags.Items.ARMORS)
+                || stack.is(ItemTags.HEAD_ARMOR)
+                || stack.is(ItemTags.CHEST_ARMOR)
+                || stack.is(ItemTags.LEG_ARMOR)
+                || stack.is(ItemTags.FOOT_ARMOR);
     }
 
-
     private static boolean isToolOrWeapon(ItemStack stack) {
-
-        return stack.is(Tags.Items.TOOLS)
+        return stack.has(DataComponents.TOOL)
+                || stack.has(DataComponents.WEAPON)
+                || stack.is(Tags.Items.TOOLS)
                 || stack.is(Tags.Items.MELEE_WEAPON_TOOLS)
                 || stack.is(Tags.Items.RANGED_WEAPON_TOOLS)
                 || stack.is(Tags.Items.TOOLS_SHIELD)
@@ -150,19 +141,16 @@ public final class ItemCategoryClassifier {
                 || stack.is(ItemTags.SPEARS);
     }
 
-
     private static boolean isFoodOrConsumable(ItemStack stack) {
-
-        return stack.is(Tags.Items.FOODS)
+        return stack.has(DataComponents.FOOD)
+                || stack.has(DataComponents.POTION_CONTENTS)
+                || stack.is(Tags.Items.FOODS)
                 || stack.is(Tags.Items.DRINKS)
                 || stack.is(Tags.Items.POTIONS);
     }
 
-
     private static boolean isRedstone(ItemStack stack) {
-
         Item item = stack.getItem();
-
         return stack.is(Tags.Items.DUSTS_REDSTONE)
                 || stack.is(ItemTags.RAILS)
                 || item == Items.REDSTONE
@@ -186,9 +174,7 @@ public final class ItemCategoryClassifier {
                 || item == Items.CALIBRATED_SCULK_SENSOR;
     }
 
-
     private static boolean isResource(ItemStack stack) {
-
         return stack.is(Tags.Items.GEMS)
                 || stack.is(Tags.Items.RAW_MATERIALS)
                 || stack.is(Tags.Items.NETHER_STARS)
@@ -202,12 +188,11 @@ public final class ItemCategoryClassifier {
                 || stack.is(ItemTags.LAPIS_ORES)
                 || stack.is(ItemTags.COAL_ORES)
                 || stack.is(ItemTags.EMERALD_ORES)
-                || stack.is(ItemTags.COPPER_ORES);
+                || stack.is(ItemTags.COPPER_ORES)
+                || isVanillaItem(stack, VANILLA_RESOURCE_ITEMS);
     }
 
-
     private static boolean isCraftingMaterial(ItemStack stack) {
-
         return stack.is(Tags.Items.INGOTS)
                 || stack.is(Tags.Items.NUGGETS)
                 || stack.is(Tags.Items.DUSTS)
@@ -216,23 +201,22 @@ public final class ItemCategoryClassifier {
                 || stack.is(Tags.Items.RODS)
                 || stack.is(Tags.Items.DYES)
                 || stack.is(Tags.Items.GUNPOWDERS)
-                || stack.is(Tags.Items.BRICKS);
+                || stack.is(Tags.Items.BRICKS)
+                || isVanillaDye(stack)
+                || isVanillaItem(stack, VANILLA_CRAFTING_ITEMS);
     }
 
-
     private static boolean isFarmingOrMobDrop(ItemStack stack) {
-
         return stack.is(Tags.Items.CROPS)
                 || stack.is(Tags.Items.SEEDS)
                 || stack.is(Tags.Items.BONES)
                 || stack.is(Tags.Items.FEATHERS)
                 || stack.is(Tags.Items.FERTILIZERS)
-                || stack.is(Tags.Items.EGGS);
+                || stack.is(Tags.Items.EGGS)
+                || isVanillaItem(stack, VANILLA_FARMING_AND_DROPS);
     }
 
-
     private static boolean isNaturalMaterial(ItemStack stack) {
-
         return stack.is(ItemTags.LOGS)
                 || stack.is(ItemTags.LEAVES)
                 || stack.is(ItemTags.SAPLINGS)
@@ -245,9 +229,7 @@ public final class ItemCategoryClassifier {
                 || stack.is(BlockItemTags.SMALL_FLOWERS.item());
     }
 
-
     private static boolean isBuildingBlock(ItemStack stack) {
-
         return stack.is(Tags.BlockItems.STONES.item())
                 || stack.is(Tags.BlockItems.COBBLESTONES.item())
                 || stack.is(Tags.BlockItems.GLASS_BLOCKS.item())
@@ -276,6 +258,17 @@ public final class ItemCategoryClassifier {
                 || stack.is(ItemTags.CONCRETE_SLABS)
                 || stack.is(ItemTags.CONCRETE_POWDERS)
                 || stack.is(Items.SMOOTH_STONE)
-                || stack.is(Items.SMOOTH_STONE_SLAB);
+                || stack.is(Items.SMOOTH_STONE_SLAB)
+                || stack.getItem() instanceof BlockItem;
+    }
+
+    private static boolean isVanillaDye(ItemStack stack) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return "minecraft".equals(id.getNamespace()) && id.getPath().endsWith("_dye");
+    }
+
+    private static boolean isVanillaItem(ItemStack stack, Set<String> itemPaths) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return "minecraft".equals(id.getNamespace()) && itemPaths.contains(id.getPath());
     }
 }

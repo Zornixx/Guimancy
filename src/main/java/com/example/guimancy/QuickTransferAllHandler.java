@@ -33,12 +33,18 @@ public final class QuickTransferAllHandler {
             ScreenEvent.MouseButtonPressed.Pre event
     ) {
 
+        if (!Config.ENABLE_DOUBLE_CLICK_TRANSFER.get()) {
+            previousClick = null;
+            return;
+        }
+
         if (event.getButton() != InputConstants.MOUSE_BUTTON_LEFT) {
             previousClick = null;
             return;
         }
 
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) {
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)
+                || ContainerMenuSafety.isIgnored(screen)) {
             previousClick = null;
             return;
         }
@@ -54,8 +60,13 @@ public final class QuickTransferAllHandler {
 
         AbstractContainerMenu menu = screen.getMenu();
 
-        if (minecraft.player.containerMenu != menu
-                || !menu.getCarried().isEmpty()) {
+        if (minecraft.player.containerMenu != menu) {
+            previousClick = null;
+            return;
+        }
+
+        if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted Shift+double-click transfer: cursor is not empty");
             previousClick = null;
             return;
         }
@@ -115,9 +126,8 @@ public final class QuickTransferAllHandler {
         // Exclude armor and offhand equipment.
         if (clickedSlot.container == playerInventory) {
 
-            int inventorySlot = clickedSlot.getSlotIndex();
-
-            if (inventorySlot < 0 || inventorySlot > 35) {
+            if (!InventorySlotUtils.isStorageSlot(
+                    clickedSlot, playerInventory, true)) {
                 previousClick = null;
                 return;
             }
@@ -161,13 +171,11 @@ public final class QuickTransferAllHandler {
 
             if (sourceIsPlayerInventory) {
 
-                int inventorySlot = slot.getSlotIndex();
-
-                if (inventorySlot < 0 || inventorySlot > 35) {
+                if (!InventorySlotUtils.isStorageSlot(slot, playerInventory, true)) {
                     continue;
                 }
 
-                boolean isHotbarSlot = inventorySlot < 9;
+                boolean isHotbarSlot = slot.getSlotIndex() < InventorySlotUtils.HOTBAR_SIZE;
 
                 if (isHotbarSlot
                         && !Config.INCLUDE_HOTBAR_WHEN_DOUBLE_CLICK_OUT.get()) {
@@ -212,6 +220,7 @@ public final class QuickTransferAllHandler {
             }
 
             if (!menu.getCarried().isEmpty()) {
+                Guimancy.LOGGER.debug("Stopped Shift+double-click transfer: cursor became non-empty");
                 return;
             }
         }

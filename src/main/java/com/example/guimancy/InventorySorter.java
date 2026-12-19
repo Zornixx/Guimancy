@@ -1,17 +1,18 @@
 package com.example.guimancy;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -37,13 +38,14 @@ public final class InventorySorter {
         InventoryMenu menu = player.inventoryMenu;
 
         if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted player inventory sort: cursor is not empty");
             return false;
         }
 
         int playerInventoryEnd = InventoryMenu.INV_SLOT_END;
 
         if (Config.INCLUDE_HOTBAR_WHEN_SORTING.get()) {
-            playerInventoryEnd += 9;
+            playerInventoryEnd += InventorySlotUtils.HOTBAR_SIZE;
         }
 
         return sortSlots(
@@ -83,6 +85,7 @@ public final class InventorySorter {
         }
 
         if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted container sort: cursor is not empty");
             return false;
         }
 
@@ -118,8 +121,10 @@ public final class InventorySorter {
 
         int playerInventoryStart = containerSlotCount;
 
-        int playerInventorySlotCount =
-                Config.INCLUDE_HOTBAR_WHEN_SORTING.get() ? 36 : 27;
+        int playerInventorySlotCount = Config.INCLUDE_HOTBAR_WHEN_SORTING.get()
+                ? InventorySlotUtils.MAIN_INVENTORY_SLOT_COUNT
+                : InventorySlotUtils.MAIN_INVENTORY_LAST
+                        - InventorySlotUtils.MAIN_INVENTORY_START + 1;
 
         int playerInventoryEnd =
                 playerInventoryStart + playerInventorySlotCount;
@@ -129,6 +134,7 @@ public final class InventorySorter {
         }
 
         if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted player-in-container sort: cursor is not empty");
             return false;
         }
 
@@ -155,6 +161,15 @@ public final class InventorySorter {
         if (startSlot < 0
                 || endSlot > menu.slots.size()
                 || startSlot >= endSlot) {
+            return false;
+        }
+
+        // SWAP clicks use the offhand as a temporary exchange slot. Check the
+        // entire range before changing anything so a rejected swap cannot leave
+        // the inventory half-sorted.
+        if (!canSafelySwapRange(player, menu, startSlot, endSlot)) {
+            Guimancy.LOGGER.debug("Aborted inventory sort: a slot in {}..{} cannot safely exchange with the offhand",
+                    startSlot, endSlot - 1);
             return false;
         }
 
@@ -193,7 +208,10 @@ public final class InventorySorter {
         }
 
 
-        // Compare items using their pre-calculated properties.
+        // Compare items using their pre-calculated properties. The ascending
+        // flag keeps the original UI semantics: it puts low values first for
+        // durability, but high values first for stack size, enchantment count,
+        // and rarity. Keep those mode-specific directions intentional.
         Comparator<SortableStack> itemComparator = (first, second) -> {
 
             if (first.stack().isEmpty() || second.stack().isEmpty()) {
@@ -323,7 +341,19 @@ public final class InventorySorter {
                     second.name()
             );
 
-            return ascending ? comparison : -comparison;
+            if (comparison != 0) {
+                return ascending ? comparison : -comparison;
+            }
+
+            // Stable, reproducible tie-breakers for equal display names.
+            comparison = BuiltInRegistries.ITEM.getKey(first.stack().getItem())
+                    .compareTo(BuiltInRegistries.ITEM.getKey(second.stack().getItem()));
+            if (comparison != 0) {
+                return comparison;
+            }
+
+            // Larger stacks precede smaller stacks when all other properties tie.
+            return Integer.compare(second.stack().getCount(), first.stack().getCount());
         };
 
 
@@ -338,40 +368,19 @@ public final class InventorySorter {
 
         // REARRANGE INVENTORY SLOTS
 
-        List<Integer> currentLayout = new ArrayList<>();
-
-        for (int i = 0; i < sortedStacks.size(); i++) {
-            currentLayout.add(i);
+        List<Integer> sortedOriginalPositions = new ArrayList<>();
+        for (SortableStack stack : sortedStacks) {
+            sortedOriginalPositions.add(stack.originalPosition());
         }
 
-        for (int targetPosition = 0;
-             targetPosition < sortedStacks.size();
-             targetPosition++) {
+        for (int[] swap : SwapPlanner.planSwaps(sortedOriginalPositions)) {
+            int firstSlot = startSlot + swap[0];
+            int secondSlot = startSlot + swap[1];
 
-            int wantedPosition =
-                    sortedStacks.get(targetPosition).originalPosition();
-
-            int currentPosition =
-                    currentLayout.indexOf(wantedPosition);
-
-            if (currentPosition != targetPosition) {
-
-                int firstSlot = startSlot + targetPosition;
-                int secondSlot = startSlot + currentPosition;
-
-                swapSlots(
-                        minecraft,
-                        player,
-                        menu,
-                        firstSlot,
-                        secondSlot
-                );
-
-                Collections.swap(
-                        currentLayout,
-                        targetPosition,
-                        currentPosition
-                );
+            if (!swapSlots(minecraft, player, menu, firstSlot, secondSlot)) {
+                Guimancy.LOGGER.debug("Aborted inventory sort after a rejected swap between slots {} and {}",
+                        firstSlot, secondSlot);
+                return false;
             }
         }
 
@@ -677,17 +686,97 @@ public final class InventorySorter {
         );
     }
 
-    private static void swapSlots(
+    private static final int OFFHAND_BUTTON = Inventory.SLOT_OFFHAND;
+
+    private static boolean canSafelySwapRange(
+            LocalPlayer player,
+            AbstractContainerMenu menu,
+            int startSlot,
+            int endSlot
+    ) {
+        ItemStack offhand = player.getOffhandItem();
+        List<ItemStack> stacksToMove = new ArrayList<>();
+
+        for (int index = startSlot; index < endSlot; index++) {
+            Slot slot = menu.getSlot(index);
+            ItemStack stack = slot.getItem();
+            stacksToMove.add(stack);
+
+            if (slot.hasItem() && !slot.mayPickup(player)) {
+                return false;
+            }
+
+            if (!offhand.isEmpty()
+                    && (!slot.mayPlace(offhand)
+                    || slot.getMaxStackSize(offhand) < offhand.getCount())) {
+                return false;
+            }
+        }
+
+        // Sorting can move every stack to every other position in the range.
+        // Validate those destinations before the first inventory click.
+        for (int index = startSlot; index < endSlot; index++) {
+            Slot destination = menu.getSlot(index);
+            for (ItemStack stack : stacksToMove) {
+                if (!stack.isEmpty()
+                        && (!destination.mayPlace(stack)
+                        || destination.getMaxStackSize(stack) < stack.getCount())) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static boolean swapSlots(
             Minecraft minecraft,
             LocalPlayer player,
             AbstractContainerMenu menu,
             int firstSlot,
             int secondSlot
     ) {
+        ItemStack firstBefore = menu.getSlot(firstSlot).getItem().copy();
+        ItemStack secondBefore = menu.getSlot(secondSlot).getItem().copy();
+        ItemStack offhandBefore = player.getOffhandItem().copy();
 
-        clickSlot(minecraft, player, menu, firstSlot);
-        clickSlot(minecraft, player, menu, secondSlot);
-        clickSlot(minecraft, player, menu, firstSlot);
+        if (ItemStack.matches(firstBefore, secondBefore)) {
+            return true;
+        }
+
+        swapWithOffhand(minecraft, player, menu, firstSlot);
+        if (!ItemStack.matches(menu.getSlot(firstSlot).getItem(), offhandBefore)
+                || !ItemStack.matches(player.getOffhandItem(), firstBefore)) {
+            return false;
+        }
+
+        swapWithOffhand(minecraft, player, menu, secondSlot);
+        if (!ItemStack.matches(menu.getSlot(secondSlot).getItem(), firstBefore)
+                || !ItemStack.matches(player.getOffhandItem(), secondBefore)) {
+            return false;
+        }
+
+        swapWithOffhand(minecraft, player, menu, firstSlot);
+
+        return ItemStack.matches(menu.getSlot(firstSlot).getItem(), secondBefore)
+                && ItemStack.matches(menu.getSlot(secondSlot).getItem(), firstBefore)
+                && ItemStack.matches(player.getOffhandItem(), offhandBefore)
+                && menu.getCarried().isEmpty();
+    }
+
+    private static void swapWithOffhand(
+            Minecraft minecraft,
+            LocalPlayer player,
+            AbstractContainerMenu menu,
+            int slot
+    ) {
+        minecraft.gameMode.handleContainerInput(
+                menu.containerId,
+                slot,
+                OFFHAND_BUTTON,
+                ContainerInput.SWAP,
+                player
+        );
     }
 
     private record SortableStack(

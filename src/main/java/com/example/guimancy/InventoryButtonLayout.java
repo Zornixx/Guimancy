@@ -170,16 +170,10 @@ public final class InventoryButtonLayout {
             Inventory playerInventory
     ) {
 
-        for (Slot slot : menu.slots) {
-
-            if (slot.container == playerInventory
-                    && slot.getSlotIndex() == 9) {
-
-                return slot;
-            }
-        }
-
-        return null;
+        return InventorySlotUtils.findFirstPlayerInventorySlot(
+                menu,
+                playerInventory
+        );
     }
 
 

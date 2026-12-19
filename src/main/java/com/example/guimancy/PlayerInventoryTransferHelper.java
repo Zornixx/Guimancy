@@ -12,8 +12,6 @@ public final class PlayerInventoryTransferHelper {
     private PlayerInventoryTransferHelper() {
     }
 
-    private static final int MAIN_INVENTORY_START = 9;
-    private static final int MAIN_INVENTORY_END = 35;
 
 
     // --------------------------------------------------
@@ -99,15 +97,11 @@ public final class PlayerInventoryTransferHelper {
 
         ItemStack sourceStack = sourceSlot.getItem().copy();
 
-        int firstAllowedSlot = includeHotbar
-                ? 0
-                : MAIN_INVENTORY_START;
-
         int availableSpace = getAvailableSpace(
                 menu,
                 playerInventory,
                 sourceStack,
-                firstAllowedSlot
+                includeHotbar
         );
 
         if (availableSpace <= 0) {
@@ -132,7 +126,7 @@ public final class PlayerInventoryTransferHelper {
                 minecraft,
                 menu,
                 playerInventory,
-                firstAllowedSlot
+                includeHotbar
         );
 
         // Return leftovers to their original slot when possible.
@@ -163,23 +157,16 @@ public final class PlayerInventoryTransferHelper {
             AbstractContainerMenu menu,
             Inventory playerInventory,
             ItemStack stack,
-            int firstAllowedSlot
+            boolean includeHotbar
     ) {
 
         int availableSpace = 0;
 
         for (Slot slot : menu.slots) {
 
-            if (slot.container != playerInventory
+            if (!InventorySlotUtils.isStorageSlot(slot, playerInventory, includeHotbar)
                     || !slot.isActive()
                     || !slot.mayPlace(stack)) {
-                continue;
-            }
-
-            int inventoryIndex = slot.getSlotIndex();
-
-            if (inventoryIndex < firstAllowedSlot
-                    || inventoryIndex > MAIN_INVENTORY_END) {
                 continue;
             }
 
@@ -214,7 +201,7 @@ public final class PlayerInventoryTransferHelper {
             Minecraft minecraft,
             AbstractContainerMenu menu,
             Inventory playerInventory,
-            int firstAllowedSlot
+            boolean includeHotbar
     ) {
 
         // Pass 0: fill matching stacks.
@@ -233,16 +220,10 @@ public final class PlayerInventoryTransferHelper {
 
                 Slot targetSlot = menu.getSlot(menuSlotIndex);
 
-                if (targetSlot.container != playerInventory
+                if (!InventorySlotUtils.isStorageSlot(
+                        targetSlot, playerInventory, includeHotbar)
                         || !targetSlot.isActive()
                         || !targetSlot.mayPlace(carriedStack)) {
-                    continue;
-                }
-
-                int inventoryIndex = targetSlot.getSlotIndex();
-
-                if (inventoryIndex < firstAllowedSlot
-                        || inventoryIndex > MAIN_INVENTORY_END) {
                     continue;
                 }
 

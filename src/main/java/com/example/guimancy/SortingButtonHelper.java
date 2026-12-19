@@ -19,14 +19,11 @@ public final class SortingButtonHelper {
             Screen screen,
             int x,
             int y,
-            String label,
-            String tooltip,
-            boolean enabled,
-            SortButtonController.ButtonId buttonId,
+            SortingMode mode,
+            SortTarget target,
             Predicate<Boolean> sortingAction
     ) {
-
-        if (!enabled) {
+        if (!mode.isVisible()) {
             return y;
         }
 
@@ -35,22 +32,22 @@ public final class SortingButtonHelper {
                 y,
                 InventoryButtonLayout.BUTTON_WIDTH,
                 InventoryButtonLayout.BUTTON_HEIGHT,
-                Component.literal(label),
+                Component.literal(mode.label()),
                 clickedButton -> SortButtonController.execute(
                         screen,
                         clickedButton,
-                        buttonId,
+                        target,
+                        mode,
                         sortingAction
                 ),
                 ScaledTextButton.DEFAULT_TEXT_SCALE
         );
 
-        button.setTooltip(
-                Tooltip.create(Component.literal(tooltip))
-        );
+        button.setTooltip(Tooltip.create(
+                Component.translatable(mode.tooltipTranslationKey())
+        ));
 
         SortButtonController.configureHighlight(button);
-
         event.addListener(button);
 
         if (screen instanceof InventoryScreen inventoryScreen) {

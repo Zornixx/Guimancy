@@ -10,16 +10,16 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.input.KeyEvent;
-
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.Slot;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-
 
 @EventBusSubscriber(
         modid = Guimancy.MODID,
@@ -30,197 +30,126 @@ public final class SortKeyInputHandler {
     private SortKeyInputHandler() {
     }
 
-
-    private enum Target {
+    private enum ScreenTarget {
         PLAYER_INVENTORY,
         CONTAINER,
         PLAYER_INVENTORY_IN_CONTAINER
     }
 
-
-    // --------------------------------------------------
-    // KEYBOARD INPUT
-    // --------------------------------------------------
-
     @SubscribeEvent
-    public static void onKeyPressed(
-            ScreenEvent.KeyPressed.Pre event
-    ) {
+    public static void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
+        Screen screen = event.getScreen();
+        KeyEvent keyEvent = event.getKeyEvent();
+        InputConstants.Key pressedKey = InputConstants.getKey(keyEvent);
 
-        if (event.isCanceled()) {
+        if (SortKeyMappings.TOGGLE_GUI_BUTTONS.isActiveAndMatches(pressedKey)) {
+            GuimancyClient.toggleGuiButtons();
+            event.setCanceled(true);
             return;
         }
 
-        Screen screen = event.getScreen();
-        KeyEvent keyEvent = event.getKeyEvent();
-
         boolean handled = false;
 
-
-        // PLAYER INVENTORY
-
         if (screen instanceof InventoryScreen) {
-
             handled = handleMappings(
                     keyEvent,
-                    Target.PLAYER_INVENTORY,
+                    ScreenTarget.PLAYER_INVENTORY,
                     null,
                     0
             );
-        }
-
-
-        // CHESTS, DOUBLE CHESTS, AND BARRELS
-
-        else if (screen instanceof ContainerScreen containerScreen) {
+        } else if (screen instanceof ContainerScreen containerScreen) {
+            if (ContainerMenuSafety.isIgnored(containerScreen)) {
+                return;
+            }
 
             ChestMenu menu = containerScreen.getMenu();
-
-            int containerSlotCount =
-                    menu.getRowCount() * 9;
+            Inventory playerInventory = getPlayerInventory();
+            int containerSlotCount = playerInventory == null
+                    ? -1
+                    : InventorySlotUtils.getContainerSlotCount(menu, playerInventory);
+            if (containerSlotCount <= 0) {
+                return;
+            }
 
             handled = handleMappings(
-                    keyEvent,
-                    Target.CONTAINER,
-                    menu,
-                    containerSlotCount
+                    keyEvent, ScreenTarget.CONTAINER, menu, containerSlotCount
             );
-
             if (!handled) {
-
                 handled = handleMappings(
                         keyEvent,
-                        Target.PLAYER_INVENTORY_IN_CONTAINER,
+                        ScreenTarget.PLAYER_INVENTORY_IN_CONTAINER,
+                        menu,
+                        containerSlotCount
+                );
+            }
+        } else if (screen instanceof ShulkerBoxScreen shulkerBoxScreen) {
+            if (ContainerMenuSafety.isIgnored(shulkerBoxScreen)) {
+                return;
+            }
+
+            ShulkerBoxMenu menu = shulkerBoxScreen.getMenu();
+            Inventory playerInventory = getPlayerInventory();
+            int containerSlotCount = playerInventory == null
+                    ? -1
+                    : InventorySlotUtils.getContainerSlotCount(menu, playerInventory);
+            if (containerSlotCount <= 0) {
+                return;
+            }
+
+            handled = handleMappings(
+                    keyEvent, ScreenTarget.CONTAINER, menu, containerSlotCount
+            );
+            if (!handled) {
+                handled = handleMappings(
+                        keyEvent,
+                        ScreenTarget.PLAYER_INVENTORY_IN_CONTAINER,
                         menu,
                         containerSlotCount
                 );
             }
         }
 
-
-        // SHULKER BOXES
-
-        else if (screen instanceof ShulkerBoxScreen shulkerBoxScreen) {
-
-            ShulkerBoxMenu menu = shulkerBoxScreen.getMenu();
-
-            handled = handleMappings(
-                    keyEvent,
-                    Target.CONTAINER,
-                    menu,
-                    27
-            );
-
-            if (!handled) {
-
-                handled = handleMappings(
-                        keyEvent,
-                        Target.PLAYER_INVENTORY_IN_CONTAINER,
-                        menu,
-                        27
-                );
-            }
-        }
-
-
         if (handled) {
             event.setCanceled(true);
         }
     }
 
-
-    // --------------------------------------------------
-    // HANDLE ALL SORTING MODES
-    // --------------------------------------------------
+    private static Inventory getPlayerInventory() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        return player == null ? null : player.getInventory();
+    }
 
     private static boolean handleMappings(
             KeyEvent keyEvent,
-            Target target,
+            ScreenTarget screenTarget,
             AbstractContainerMenu menu,
             int containerSlotCount
     ) {
+        SortTarget target = screenTarget == ScreenTarget.CONTAINER
+                ? SortTarget.CONTAINER
+                : SortTarget.PLAYER;
 
         for (SortingMode mode : SortingMode.values()) {
+            KeyMapping mapping = target == SortTarget.CONTAINER
+                    ? SortKeyMappings.getContainerMapping(mode)
+                    : SortKeyMappings.getPlayerMapping(mode);
 
-            KeyMapping mapping = getKeyMapping(mode, target);
+            Predicate<Boolean> sortingAction = ascending -> switch (screenTarget) {
+                case PLAYER_INVENTORY -> InventorySorter.sortPlayerInventory(mode, ascending);
+                case CONTAINER -> InventorySorter.sortContainer(
+                        menu, containerSlotCount, mode, ascending
+                );
+                case PLAYER_INVENTORY_IN_CONTAINER -> InventorySorter.sortPlayerInventoryInContainer(
+                        menu, containerSlotCount, mode, ascending
+                );
+            };
 
-            Predicate<Boolean> sortingAction = ascending ->
-                    switch (target) {
-
-                        case PLAYER_INVENTORY ->
-                                InventorySorter.sortPlayerInventory(
-                                        mode,
-                                        ascending
-                                );
-
-                        case CONTAINER ->
-                                InventorySorter.sortContainer(
-                                        menu,
-                                        containerSlotCount,
-                                        mode,
-                                        ascending
-                                );
-
-                        case PLAYER_INVENTORY_IN_CONTAINER ->
-                                InventorySorter.sortPlayerInventoryInContainer(
-                                        menu,
-                                        containerSlotCount,
-                                        mode,
-                                        ascending
-                                );
-                    };
-
-            if (handleMapping(
-                    mapping,
-                    keyEvent,
-                    mode,
-                    sortingAction
-            )) {
+            if (mapping.isActiveAndMatches(InputConstants.getKey(keyEvent))) {
+                SortButtonController.executeShortcut(target, mode, sortingAction);
                 return true;
             }
         }
 
         return false;
-    }
-
-
-    // --------------------------------------------------
-    // GET APPROPRIATE KEYBINDING
-    // --------------------------------------------------
-
-    private static KeyMapping getKeyMapping(
-            SortingMode mode,
-            Target target
-    ) {
-
-        return target == Target.CONTAINER
-                ? SortKeyMappings.getContainerMapping(mode)
-                : SortKeyMappings.getPlayerMapping(mode);
-    }
-
-
-    // --------------------------------------------------
-    // SHARED KEYBINDING CHECK
-    // --------------------------------------------------
-
-    private static boolean handleMapping(
-            KeyMapping mapping,
-            KeyEvent keyEvent,
-            SortingMode mode,
-            Predicate<Boolean> sortingAction
-    ) {
-
-        if (!mapping.isActiveAndMatches(
-                InputConstants.getKey(keyEvent)
-        )) {
-            return false;
-        }
-
-        SortButtonController.executeShortcut(
-                SortButtonController.ButtonId.valueOf(mode.name()),
-                sortingAction
-        );
-
-        return true;
     }
 }

@@ -25,36 +25,28 @@ public final class SortButtonController {
     private SortButtonController() {
     }
 
-    public enum ButtonId {
-        ALPHABETICAL,
-        CATEGORICAL,
-        DURABILITY,
-        STACK_SIZE,
-        ENCHANTMENT,
-        RARITY
-    }
-
-    private static ButtonId lastUsedMode = null;
-
-    private static boolean nextAscending = true;
-
+    /** Keeps the original reset-on-button-change behavior in a testable helper. */
+    private static final SortDirectionTracker DIRECTION_TRACKER =
+            new SortDirectionTracker();
     private static Screen pendingFocusClear = null;
 
     private static final Set<Button> SUPPRESSED_HIGHLIGHTS =
             Collections.newSetFromMap(new WeakHashMap<>());
 
+    private static final Set<Button> GUIMANCY_BUTTONS =
+            Collections.newSetFromMap(new WeakHashMap<>());
 
     // --------------------------------------------------
-    // BUTTON HIGHLIGHT CONTROL
+    // BUTTON VISIBILITY / HIGHLIGHT CONTROL
     // --------------------------------------------------
 
     public static void configureHighlight(Button button) {
+        GUIMANCY_BUTTONS.add(button);
+        button.visible = GuimancyClient.areGuiButtonsVisible();
 
         button.setOverrideRenderHighlightedSprite(() -> {
-
             if (SUPPRESSED_HIGHLIGHTS.contains(button)
                     && !button.isHovered()) {
-
                 SUPPRESSED_HIGHLIGHTS.remove(button);
             }
 
@@ -63,6 +55,25 @@ public final class SortButtonController {
         });
     }
 
+    public static void refreshGuiButtonVisibility() {
+        boolean visible = GuimancyClient.areGuiButtonsVisible();
+        for (Button button : GUIMANCY_BUTTONS) {
+            button.visible = visible;
+        }
+    }
+
+    /** True when the inventory-screen sort-button column is actually visible. */
+    public static boolean hasVisiblePlayerSortButtons() {
+        if (!GuimancyClient.areGuiButtonsVisible()) {
+            return false;
+        }
+        for (SortingMode mode : SortingMode.values()) {
+            if (mode.isVisible()) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     // --------------------------------------------------
     // BUTTON SORT EXECUTION
@@ -71,77 +82,50 @@ public final class SortButtonController {
     public static void execute(
             Screen screen,
             Button button,
-            ButtonId buttonId,
+            SortTarget target,
+            SortingMode mode,
             Predicate<Boolean> sortingAction
     ) {
-
         executeWithButtonFeedback(
                 screen,
                 button,
-                () -> executeSortingAction(
-                        buttonId,
-                        sortingAction
-                )
+                () -> executeSortingAction(target, mode, sortingAction)
         );
     }
-
-
-// --------------------------------------------------
-// SHARED BUTTON VISUAL BEHAVIOR
-// --------------------------------------------------
 
     public static void executeWithButtonFeedback(
             Screen screen,
             Button button,
             Runnable action
     ) {
-
         SUPPRESSED_HIGHLIGHTS.add(button);
-
         pendingFocusClear = screen;
-
         action.run();
     }
-
 
     // --------------------------------------------------
     // KEYBOARD SORT EXECUTION
     // --------------------------------------------------
 
     public static void executeShortcut(
-            ButtonId buttonId,
+            SortTarget target,
+            SortingMode mode,
             Predicate<Boolean> sortingAction
     ) {
-
-        executeSortingAction(
-                buttonId,
-                sortingAction
-        );
+        executeSortingAction(target, mode, sortingAction);
     }
-
 
     // --------------------------------------------------
     // SHARED SORTING DIRECTION CONTROL
     // --------------------------------------------------
 
     private static void executeSortingAction(
-            ButtonId buttonId,
+            SortTarget target,
+            SortingMode mode,
             Predicate<Boolean> sortingAction
     ) {
-
-        if (buttonId != lastUsedMode) {
-
-            lastUsedMode = buttonId;
-            nextAscending = true;
-        }
-
-        boolean ascending = nextAscending;
-
-        if (sortingAction.test(ascending)) {
-            nextAscending = !ascending;
-        }
+        DIRECTION_TRACKER.execute(target, mode, sortingAction);
     }
-
 
     // --------------------------------------------------
     // SCREEN EVENTS
@@ -154,56 +138,31 @@ public final class SortButtonController {
         clearPendingFocus(event.getScreen());
     }
 
-
     @SubscribeEvent
-    public static void onKeyPressedPost(
-            ScreenEvent.KeyPressed.Post event
-    ) {
+    public static void onKeyPressedPost(ScreenEvent.KeyPressed.Post event) {
         clearPendingFocus(event.getScreen());
     }
 
-
     @SubscribeEvent
-    public static void onScreenClosing(
-            ScreenEvent.Closing event
-    ) {
-
+    public static void onScreenClosing(ScreenEvent.Closing event) {
         Screen screen = event.getScreen();
-
-        boolean isSortingScreen =
-                screen instanceof InventoryScreen
-                        || screen instanceof ContainerScreen
-                        || screen instanceof ShulkerBoxScreen;
+        boolean isSortingScreen = screen instanceof InventoryScreen
+                || screen instanceof ContainerScreen
+                || screen instanceof ShulkerBoxScreen;
 
         if (isSortingScreen) {
             resetSortingState();
         }
     }
 
-
-    // --------------------------------------------------
-    // RESET SORTING STATE
-    // --------------------------------------------------
-
     private static void resetSortingState() {
-
-        lastUsedMode = null;
-        nextAscending = true;
-
+        DIRECTION_TRACKER.reset();
         pendingFocusClear = null;
-
         SUPPRESSED_HIGHLIGHTS.clear();
     }
 
-
-    // --------------------------------------------------
-    // FOCUS CONTROL
-    // --------------------------------------------------
-
     private static void clearPendingFocus(Screen screen) {
-
         if (pendingFocusClear == screen) {
-
             screen.clearFocus();
             pendingFocusClear = null;
         }

@@ -55,14 +55,16 @@ public final class GuimancyHudEvents {
     private static final int HUD_SLOT_WIDTH = 29;
     private static final int HUD_SLOT_HEIGHT = 24;
     private static final int ITEM_OFFSET_Y = 4;
+    private static final int ARMOR_SLOT_SPACING = HUD_SLOT_WIDTH - 10;
 
-    private static final int ARMOR_SLOT_SPACING = HUD_SLOT_WIDTH - 3;
 
     @SubscribeEvent
     public static void onHudLayerPost(RenderGuiLayerEvent.Post event) {
-        if (VanillaGuiLayers.HOTBAR.equals(event.getName())) {
+        if (VanillaGuiLayers.HOTBAR.equals(event.getName())
+                && Config.SHOW_ARMOR_HUD.get()) {
             renderArmorIndicators(event);
-        } else if (VanillaGuiLayers.FOOD_LEVEL.equals(event.getName())) {
+        } else if (VanillaGuiLayers.FOOD_LEVEL.equals(event.getName())
+                && Config.SHOW_SATURATION_OUTLINE.get()) {
             renderSaturationIndicator(event);
         }
     }
@@ -73,7 +75,7 @@ public final class GuimancyHudEvents {
     // --------------------------------------------------
 
     /**
-     * Draws a vertical armor column outside the offhand side of the hotbar.
+     * Draws a horizontal armor row outside the offhand side of the hotbar.
      * The icons are display-only: no slots, clicks, or key bindings are added.
      * Empty armor equipment slots are not drawn at all.
      */
@@ -124,10 +126,6 @@ public final class GuimancyHudEvents {
                 boots
         };
 
-        // Adjust the distance between armor indicators here.
-        // HUD_SLOT_WIDTH - 3 means 3 pixels of overlap.
-        int armorSlotSpacing = HUD_SLOT_WIDTH - 10;
-
         // Vertical position of the entire armor row.
         // Increase to move down, decrease to move up.
         int armorRowY = panelY;
@@ -141,10 +139,15 @@ public final class GuimancyHudEvents {
 
             // Calculate horizontal position for each armor indicator.
             int slotX = armorColumnOnLeft
-                    ? armorPanelX - (armorStacks.length - 1 - index) * armorSlotSpacing
-                    : armorPanelX + index * armorSlotSpacing;
+                    ? armorPanelX - (armorStacks.length - 1 - index) * ARMOR_SLOT_SPACING
+                    : armorPanelX + index * ARMOR_SLOT_SPACING;
 
             int slotY = armorRowY;
+
+            // Avoid drawing icons beyond the GUI bounds at high GUI scales.
+            if (slotX < 0 || slotX + HUD_SLOT_WIDTH > graphics.guiWidth()) {
+                continue;
+            }
 
             graphics.blitSprite(
                     RenderPipelines.GUI_TEXTURED,
