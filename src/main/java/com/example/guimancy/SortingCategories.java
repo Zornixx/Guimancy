@@ -49,8 +49,13 @@ public final class SortingCategories {
             return null;
         }
 
-        for (SortingCategory category : getAll()) {
+        SortingCategory cached = Config.getCachedCategoryById(id);
+        if (cached != null) {
+            return cached;
+        }
 
+        // During early config initialization the cache may not yet be built.
+        for (SortingCategory category : getAll()) {
             if (category.id().equals(id)) {
                 return category;
             }

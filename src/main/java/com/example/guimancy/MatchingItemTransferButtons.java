@@ -33,7 +33,8 @@ public final class MatchingItemTransferButtons {
             return;
         }
 
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) {
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)
+                || ContainerMenuSafety.isIgnored(screen)) {
             return;
         }
 
@@ -99,7 +100,7 @@ public final class MatchingItemTransferButtons {
 
         containerMatchingButton.setTooltip(
                 Tooltip.create(
-                        Component.literal("Transfer Matching from Container to Player Inventory")
+                        Component.translatable("guimancy.button.matching.to_player")
                 )
         );
 
@@ -146,7 +147,7 @@ public final class MatchingItemTransferButtons {
 
         playerMatchingButton.setTooltip(
                 Tooltip.create(
-                        Component.literal("Transfer Matching from Player Inventory to Container")
+                        Component.translatable("guimancy.button.matching.to_container")
                 )
         );
 
@@ -183,10 +184,13 @@ public final class MatchingItemTransferButtons {
             int containerSlotCount
     ) {
 
+        if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted matching-item deposit: cursor is not empty");
+            return;
+        }
+
         boolean includeHotbar =
                 Config.INCLUDE_HOTBAR_WHEN_MATCHING_TRANSFER_OUT.get();
-
-        int firstAllowedPlayerSlot = includeHotbar ? 0 : 9;
 
         for (int menuSlotIndex = 0;
              menuSlotIndex < menu.slots.size();
@@ -198,10 +202,8 @@ public final class MatchingItemTransferButtons {
                 continue;
             }
 
-            int inventoryIndex = sourceSlot.getSlotIndex();
-
-            if (inventoryIndex < firstAllowedPlayerSlot
-                    || inventoryIndex > 35) {
+            if (!InventorySlotUtils.isStorageSlot(
+                    sourceSlot, playerInventory, includeHotbar)) {
                 continue;
             }
 
@@ -229,6 +231,11 @@ public final class MatchingItemTransferButtons {
                     ContainerInput.QUICK_MOVE,
                     minecraft.player
             );
+
+            if (!menu.getCarried().isEmpty()) {
+                Guimancy.LOGGER.debug("Stopped matching-item deposit: cursor became non-empty");
+                return;
+            }
         }
     }
 
@@ -279,6 +286,11 @@ public final class MatchingItemTransferButtons {
             int containerSlotCount
     ) {
 
+        if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted matching-item withdrawal: cursor is not empty");
+            return;
+        }
+
         boolean includeHotbar =
                 Config.INCLUDE_HOTBAR_WHEN_MATCHING_TRANSFER_IN.get();
 
@@ -315,6 +327,7 @@ public final class MatchingItemTransferButtons {
                     );
 
             if (!menu.getCarried().isEmpty()) {
+                Guimancy.LOGGER.debug("Stopped matching-item withdrawal: cursor became non-empty");
                 return;
             }
         }
@@ -332,19 +345,11 @@ public final class MatchingItemTransferButtons {
             boolean includeHotbar
     ) {
 
-        int firstAllowedSlot = includeHotbar ? 0 : 9;
-
         for (Slot targetSlot : menu.slots) {
 
-            if (targetSlot.container != playerInventory
+            if (!InventorySlotUtils.isStorageSlot(
+                    targetSlot, playerInventory, includeHotbar)
                     || !targetSlot.mayPlace(stack)) {
-                continue;
-            }
-
-            int inventoryIndex = targetSlot.getSlotIndex();
-
-            if (inventoryIndex < firstAllowedSlot
-                    || inventoryIndex > 35) {
                 continue;
             }
 

@@ -6,15 +6,21 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.Locale;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+@EventBusSubscriber(modid = Guimancy.MODID)
 public final class Config {
 
     private Config() {
@@ -31,43 +37,43 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue SHOW_ALPHABETICAL_BUTTON =
             defineButtonToggle(
                     "showAlphabeticalButton",
-                    "Guimancy.configuration.show_alphabetical_button"
+                    "guimancy.configuration.show_alphabetical_button"
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_CATEGORICAL_BUTTON =
             defineButtonToggle(
                     "showCategoricalButton",
-                    "Guimancy.configuration.show_categorical_button"
+                    "guimancy.configuration.show_categorical_button"
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_DURABILITY_BUTTON =
             defineButtonToggle(
                     "showDurabilityButton",
-                    "Guimancy.configuration.show_durability_button"
+                    "guimancy.configuration.show_durability_button"
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_STACK_SIZE_BUTTON =
             defineButtonToggle(
                     "showStackSizeButton",
-                    "Guimancy.configuration.show_stack_size_button"
+                    "guimancy.configuration.show_stack_size_button"
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_ENCHANTMENT_BUTTON =
             defineButtonToggle(
                     "showEnchantmentButton",
-                    "Guimancy.configuration.show_enchantment_button"
+                    "guimancy.configuration.show_enchantment_button"
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_RARITY_BUTTON =
             defineButtonToggle(
                     "showRarityButton",
-                    "Guimancy.configuration.show_rarity_button"
+                    "guimancy.configuration.show_rarity_button"
             );
 
     public static final ModConfigSpec.BooleanValue SHOW_MATCHING_TRANSFER_BUTTON =
             defineButtonToggle(
                     "showMatchingTransferButton",
-                    "Guimancy.configuration.show_matching_transfer_button"
+                    "guimancy.configuration.show_matching_transfer_button"
             );
 
 
@@ -78,63 +84,72 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_SORTING =
             defineHotbarToggle(
                     "includeHotbarWhenSorting",
-                    "Guimancy.configuration.include_hotbar_when_sorting",
+                    "guimancy.configuration.include_hotbar_when_sorting",
+                    "Controls whether hotbar slots participate in sorting.",
                     false
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_DEPOSITING =
             defineHotbarToggle(
                     "includeHotbarWhenDepositing",
-                    "Guimancy.configuration.include_hotbar_when_depositing",
+                    "guimancy.configuration.include_hotbar_when_depositing",
+                    "Controls whether Space+click deposits hotbar items.",
                     false
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_WITHDRAWING =
             defineHotbarToggle(
                     "includeHotbarWhenWithdrawing",
-                    "Guimancy.configuration.include_hotbar_when_withdrawing",
+                    "guimancy.configuration.include_hotbar_when_withdrawing",
+                    "Controls whether Space+click withdrawals may use hotbar slots.",
                     false
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_DRAGGING_OUT =
             defineHotbarToggle(
                     "includeHotbarWhenDraggingOut",
-                    "Guimancy.configuration.include_hotbar_when_dragging_out",
+                    "guimancy.configuration.include_hotbar_when_dragging_out",
+                    "Controls whether Shift+drag may take items from the hotbar.",
                     true
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_DRAGGING_IN =
             defineHotbarToggle(
                     "includeHotbarWhenDraggingIn",
-                    "Guimancy.configuration.include_hotbar_when_dragging_in",
+                    "guimancy.configuration.include_hotbar_when_dragging_in",
+                    "Controls whether Shift+drag may place items into the hotbar.",
                     true
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_DOUBLE_CLICK_OUT =
             defineHotbarToggle(
                     "includeHotbarWhenDoubleClickOut",
-                    "Guimancy.configuration.include_hotbar_when_double_click_out",
+                    "guimancy.configuration.include_hotbar_when_double_click_out",
+                    "Controls whether Shift+double-click may take items from the hotbar.",
                     true
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_DOUBLE_CLICK_IN =
             defineHotbarToggle(
                     "includeHotbarWhenDoubleClickIn",
-                    "Guimancy.configuration.include_hotbar_when_double_click_in",
+                    "guimancy.configuration.include_hotbar_when_double_click_in",
+                    "Controls whether Shift+double-click may place items into the hotbar.",
                     true
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_MATCHING_TRANSFER_OUT =
             defineHotbarToggle(
                     "includeHotbarWhenMatchingTransferOut",
-                    "Guimancy.configuration.include_hotbar_when_matching_transfer_out",
+                    "guimancy.configuration.include_hotbar_when_matching_transfer_out",
+                    "Controls whether matching-item deposits may use the hotbar.",
                     false
             );
 
     public static final ModConfigSpec.BooleanValue INCLUDE_HOTBAR_WHEN_MATCHING_TRANSFER_IN =
             defineHotbarToggle(
                     "includeHotbarWhenMatchingTransferIn",
-                    "Guimancy.configuration.include_hotbar_when_matching_transfer_in",
+                    "guimancy.configuration.include_hotbar_when_matching_transfer_in",
+                    "Controls whether matching-item withdrawals may use the hotbar.",
                     false
             );
 
@@ -149,7 +164,7 @@ public final class Config {
                     "Player-created sorting categories.",
                     "Format: category_id=Display Name"
             )
-            .translation("Guimancy.configuration.custom_categories")
+            .translation("guimancy.configuration.custom_categories")
             .defineListAllowEmpty(
                     "customCategories",
                     List.<String>of(),
@@ -174,7 +189,7 @@ public final class Config {
                     "Categories appearing earlier have higher priority.",
                     "Custom category IDs are supported."
             )
-            .translation("Guimancy.configuration.category_order")
+            .translation("guimancy.configuration.category_order")
             .defineList(
                     "categoryOrder",
                     DEFAULT_CATEGORY_ORDER,
@@ -190,55 +205,55 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue ENABLE_BUILDING_BLOCKS =
             defineCategoryToggle(
                     "enableBuildingBlocks",
-                    "Guimancy.configuration.enable_building_blocks"
+                    "guimancy.configuration.enable_building_blocks"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_NATURAL_MATERIALS =
             defineCategoryToggle(
                     "enableNaturalMaterials",
-                    "Guimancy.configuration.enable_natural_materials"
+                    "guimancy.configuration.enable_natural_materials"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_ORES_RESOURCES =
             defineCategoryToggle(
                     "enableOresResources",
-                    "Guimancy.configuration.enable_ores_resources"
+                    "guimancy.configuration.enable_ores_resources"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_CRAFTING_MATERIALS =
             defineCategoryToggle(
                     "enableCraftingMaterials",
-                    "Guimancy.configuration.enable_crafting_materials"
+                    "guimancy.configuration.enable_crafting_materials"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_TOOLS_WEAPONS =
             defineCategoryToggle(
                     "enableToolsWeapons",
-                    "Guimancy.configuration.enable_tools_weapons"
+                    "guimancy.configuration.enable_tools_weapons"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_ARMOR_EQUIPMENT =
             defineCategoryToggle(
                     "enableArmorEquipment",
-                    "Guimancy.configuration.enable_armor_equipment"
+                    "guimancy.configuration.enable_armor_equipment"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_FOOD_CONSUMABLES =
             defineCategoryToggle(
                     "enableFoodConsumables",
-                    "Guimancy.configuration.enable_food_consumables"
+                    "guimancy.configuration.enable_food_consumables"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_REDSTONE_MECHANISMS =
             defineCategoryToggle(
                     "enableRedstoneMechanisms",
-                    "Guimancy.configuration.enable_redstone_mechanisms"
+                    "guimancy.configuration.enable_redstone_mechanisms"
             );
 
     public static final ModConfigSpec.BooleanValue ENABLE_FARMING_MOB_DROPS =
             defineCategoryToggle(
                     "enableFarmingMobDrops",
-                    "Guimancy.configuration.enable_farming_mob_drops"
+                    "guimancy.configuration.enable_farming_mob_drops"
             );
 
 
@@ -252,7 +267,7 @@ public final class Config {
                     "IDs of custom categories that should be disabled.",
                     "Items assigned to disabled categories move into Miscellaneous."
             )
-            .translation("Guimancy.configuration.disabled_custom_categories")
+            .translation("guimancy.configuration.disabled_custom_categories")
             .defineListAllowEmpty(
                     "disabledCustomCategories",
                     List.<String>of(),
@@ -291,7 +306,7 @@ public final class Config {
                     "Format: namespace:item_id=category_id",
                     "Individual overrides take priority over tag rules."
             )
-            .translation("Guimancy.configuration.item_category_overrides")
+            .translation("guimancy.configuration.item_category_overrides")
             .defineListAllowEmpty(
                     "itemCategoryOverrides",
                     List.<String>of(),
@@ -311,7 +326,7 @@ public final class Config {
                     "Format: namespace:tag_id=category_id",
                     "If multiple rules match, the last matching rule wins."
             )
-            .translation("Guimancy.configuration.item_tag_category_rules")
+            .translation("guimancy.configuration.item_tag_category_rules")
             .defineListAllowEmpty(
                     "itemTagCategoryRules",
                     List.<String>of(),
@@ -332,7 +347,7 @@ public final class Config {
                     "Example: create=modded_resources",
                     "If multiple rules match, the last matching rule wins."
             )
-            .translation("Guimancy.configuration.item_namespace_category_rules")
+            .translation("guimancy.configuration.item_namespace_category_rules")
             .defineListAllowEmpty(
                     "itemNamespaceCategoryRules",
                     List.<String>of(),
@@ -340,6 +355,147 @@ public final class Config {
                     Config::isValidItemNamespaceCategoryRule
             );
 
+
+    // --------------------------------------------------
+    // TRANSFER, HUD, AND CONTAINER SAFETY SETTINGS
+    // --------------------------------------------------
+
+    public static final ModConfigSpec.BooleanValue ENABLE_DRAG_TRANSFER = BUILDER
+            .comment("Enable Shift+drag item transfers.")
+            .translation("guimancy.configuration.enable_drag_transfer")
+            .define("enableDragTransfer", true);
+
+    public static final ModConfigSpec.BooleanValue ENABLE_DOUBLE_CLICK_TRANSFER = BUILDER
+            .comment("Enable Shift+double-click matching-item transfers.")
+            .translation("guimancy.configuration.enable_double_click_transfer")
+            .define("enableDoubleClickTransfer", true);
+
+    public static final ModConfigSpec.BooleanValue SHOW_ARMOR_HUD = BUILDER
+            .comment("Show equipped armor beside the hotbar.")
+            .translation("guimancy.configuration.show_armor_hud")
+            .define("showArmorHud", true);
+
+    public static final ModConfigSpec.BooleanValue SHOW_SATURATION_OUTLINE = BUILDER
+            .comment("Outline hunger icons covered by saturation.")
+            .translation("guimancy.configuration.show_saturation_outline")
+            .define("showSaturationOutline", true);
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>>
+            IGNORED_CONTAINER_TITLES = BUILDER
+            .comment(
+                    "Container screen title fragments that Guimancy should ignore.",
+                    "Useful for shop, kit, navigation, and other plugin menus.",
+                    "Matching is case-insensitive and uses contains()."
+            )
+            .translation("guimancy.configuration.ignored_container_titles")
+            .defineListAllowEmpty(
+                    "ignoredContainerTitles",
+                    List.<String>of(),
+                    () -> "Example Shop",
+                    value -> value instanceof String title && title.length() <= 128
+            );
+
+    // --------------------------------------------------
+    // PRE-PARSED CATEGORY RULE CACHE
+    // --------------------------------------------------
+
+    private record TagCategoryRule(
+            TagKey<Item> tag,
+            SortingCategory category
+    ) {
+    }
+
+    private static volatile Map<Identifier, SortingCategory> itemOverrideCache = Map.of();
+    private static volatile List<TagCategoryRule> tagRuleCache = List.of();
+    private static volatile Map<String, SortingCategory> namespaceRuleCache = Map.of();
+    private static volatile Map<String, SortingCategory> categoryCache = Map.of();
+
+    @SubscribeEvent
+    public static void onConfigLoading(ModConfigEvent.Loading event) {
+        rebuildRuleCaches();
+    }
+
+    @SubscribeEvent
+    public static void onConfigReloading(ModConfigEvent.Reloading event) {
+        rebuildRuleCaches();
+    }
+
+    public static SortingCategory getCachedCategoryById(String id) {
+        return categoryCache.get(id);
+    }
+
+    private static synchronized void rebuildRuleCaches() {
+        Map<String, SortingCategory> categories = new HashMap<>();
+        for (SortingCategory category : SortingCategories.getAll()) {
+            categories.put(category.id(), category);
+        }
+        categoryCache = Map.copyOf(categories);
+
+        Map<Identifier, SortingCategory> itemRules = new HashMap<>();
+        for (String entry : ITEM_CATEGORY_OVERRIDES.get()) {
+            ConfigRuleParser.parseIdentifierRule(entry).ifPresent(rule -> {
+                Identifier itemId = Identifier.tryParse(rule.identifier());
+                SortingCategory category = categories.get(rule.categoryId());
+                if (category == null) {
+                    Guimancy.LOGGER.warn("Ignoring Guimancy item override '{}': unknown category '{}'", entry, rule.categoryId());
+                } else if (itemId == null || BuiltInRegistries.ITEM.getOptional(itemId).isEmpty()) {
+                    Guimancy.LOGGER.warn("Ignoring Guimancy item override '{}': item id does not exist", entry);
+                } else {
+                    itemRules.put(itemId, category);
+                }
+            });
+        }
+        itemOverrideCache = Map.copyOf(itemRules);
+
+        List<TagCategoryRule> tagRules = new ArrayList<>();
+        for (String entry : ITEM_TAG_CATEGORY_RULES.get()) {
+            ConfigRuleParser.parseIdentifierRule(entry).ifPresent(rule -> {
+                Identifier tagId = Identifier.tryParse(rule.identifier());
+                SortingCategory category = categories.get(rule.categoryId());
+                if (category == null) {
+                    Guimancy.LOGGER.warn("Ignoring Guimancy tag rule '{}': unknown category '{}'", entry, rule.categoryId());
+                } else if (tagId == null) {
+                    Guimancy.LOGGER.warn("Ignoring Guimancy tag rule '{}': invalid tag id", entry);
+                } else {
+                    TagKey<Item> tag = ItemTags.create(tagId);
+                    if (BuiltInRegistries.ITEM.get(tag).isEmpty()) {
+                        Guimancy.LOGGER.warn("Guimancy item tag rule '{}' is not currently present in the item registry tags", entry);
+                    }
+                    tagRules.add(new TagCategoryRule(tag, category));
+                }
+            });
+        }
+        tagRuleCache = List.copyOf(tagRules);
+
+        Map<String, SortingCategory> namespaceRules = new HashMap<>();
+        for (String entry : ITEM_NAMESPACE_CATEGORY_RULES.get()) {
+            ConfigRuleParser.parseNamespaceRule(entry).ifPresent(rule -> {
+                SortingCategory category = categories.get(rule.categoryId());
+                if (category == null) {
+                    Guimancy.LOGGER.warn("Ignoring Guimancy namespace rule '{}': unknown category '{}'", entry, rule.categoryId());
+                } else {
+                    boolean namespaceExists = BuiltInRegistries.ITEM.keySet().stream()
+                            .anyMatch(id -> id.getNamespace().equals(rule.identifier()));
+                    if (!namespaceExists) {
+                        Guimancy.LOGGER.warn("Guimancy namespace rule '{}' does not currently match any registered items", entry);
+                    }
+                    namespaceRules.put(rule.identifier(), category);
+                }
+            });
+        }
+        namespaceRuleCache = Map.copyOf(namespaceRules);
+    }
+
+    public static boolean isIgnoredContainerTitle(String title) {
+        if (title == null || title.isBlank()) {
+            return false;
+        }
+        String normalized = title.toLowerCase(Locale.ROOT);
+        return IGNORED_CONTAINER_TITLES.get().stream()
+                .filter(fragment -> fragment != null && !fragment.isBlank())
+                .map(fragment -> fragment.trim().toLowerCase(Locale.ROOT))
+                .anyMatch(normalized::contains);
+    }
 
     // --------------------------------------------------
     // CONFIGURATION SPECIFICATION
@@ -367,11 +523,12 @@ public final class Config {
     private static ModConfigSpec.BooleanValue defineHotbarToggle(
             String configName,
             String translationKey,
+            String comment,
             boolean defaultValue
     ) {
 
         return BUILDER
-                .comment("Controls whether hotbar slots participate in this operation.")
+                .comment(comment)
                 .translation(translationKey)
                 .define(configName, defaultValue);
     }
@@ -394,43 +551,27 @@ public final class Config {
     // --------------------------------------------------
 
     private static boolean isValidIdentifierCategoryRule(Object value) {
-
         if (!(value instanceof String entry)) {
             return false;
         }
 
-        int separator = entry.indexOf('=');
-
-        if (separator <= 0 || separator != entry.lastIndexOf('=')) {
-            return false;
-        }
-
-        String identifier = entry.substring(0, separator).trim();
-        String categoryId = entry.substring(separator + 1).trim();
-
-        return identifier.contains(":")
-                && Identifier.tryParse(identifier) != null
-                && SortingCategories.isValidCategoryId(categoryId);
+        return ConfigRuleParser.parseIdentifierRule(entry)
+                .filter(rule -> rule.identifier().contains(":"))
+                .filter(rule -> Identifier.tryParse(rule.identifier()) != null)
+                .filter(rule -> SortingCategories.isValidCategoryId(rule.categoryId()))
+                .isPresent();
     }
 
 
     private static boolean isValidItemNamespaceCategoryRule(Object value) {
-
         if (!(value instanceof String entry)) {
             return false;
         }
 
-        int separator = entry.indexOf('=');
-
-        if (separator <= 0 || separator != entry.lastIndexOf('=')) {
-            return false;
-        }
-
-        String namespace = entry.substring(0, separator).trim();
-        String categoryId = entry.substring(separator + 1).trim();
-
-        return namespace.matches("[a-z0-9_.-]{1,64}")
-                && SortingCategories.isValidCategoryId(categoryId);
+        return ConfigRuleParser.parseNamespaceRule(entry)
+                .filter(rule -> rule.identifier().matches("[a-z0-9_.-]{1,64}"))
+                .filter(rule -> SortingCategories.isValidCategoryId(rule.categoryId()))
+                .isPresent();
     }
 
 
@@ -470,106 +611,35 @@ public final class Config {
     // CATEGORY OVERRIDE LOOKUPS
     // --------------------------------------------------
 
-    public static SortingCategory getItemCategoryOverride(
-            ItemStack stack
-    ) {
-
+    public static SortingCategory getItemCategoryOverride(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
-
-        Identifier itemId =
-                BuiltInRegistries.ITEM.getKey(stack.getItem());
-
-        return findCategoryOverride(
-                ITEM_CATEGORY_OVERRIDES.get(),
-                identifier -> itemId.equals(Identifier.tryParse(identifier))
-        );
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return itemOverrideCache.get(itemId);
     }
 
-
-    public static SortingCategory getItemTagCategoryOverride(
-            ItemStack stack
-    ) {
-
+    public static SortingCategory getItemTagCategoryOverride(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
-
-        return findCategoryOverride(
-                ITEM_TAG_CATEGORY_RULES.get(),
-                identifier -> {
-
-                    Identifier tagId = Identifier.tryParse(identifier);
-
-                    return tagId != null
-                            && stack.is(ItemTags.create(tagId));
-                }
-        );
-    }
-
-
-    public static SortingCategory getItemNamespaceCategoryOverride(
-            ItemStack stack
-    ) {
-
-        if (stack == null || stack.isEmpty()) {
-            return null;
-        }
-
-        String namespace =
-                BuiltInRegistries.ITEM
-                        .getKey(stack.getItem())
-                        .getNamespace();
-
-        return findCategoryOverride(
-                ITEM_NAMESPACE_CATEGORY_RULES.get(),
-                namespace::equals
-        );
-    }
-
-
-    // --------------------------------------------------
-    // SHARED CATEGORY OVERRIDE LOOKUP
-    // --------------------------------------------------
-
-    private static SortingCategory findCategoryOverride(
-            List<? extends String> rules,
-            Predicate<String> identifierMatcher
-    ) {
 
         SortingCategory result = null;
-
-        for (String entry : rules) {
-
-            int separator = entry.indexOf('=');
-
-            if (separator <= 0
-                    || separator != entry.lastIndexOf('=')) {
-                continue;
-            }
-
-            String identifier =
-                    entry.substring(0, separator).trim();
-
-            String categoryId =
-                    entry.substring(separator + 1).trim();
-
-            if (!identifierMatcher.test(identifier)) {
-                continue;
-            }
-
-            SortingCategory category =
-                    SortingCategories.findById(categoryId);
-
-            if (category != null) {
-                result = category;
+        for (TagCategoryRule rule : tagRuleCache) {
+            if (stack.is(rule.tag())) {
+                result = rule.category();
             }
         }
-
         return result;
     }
 
+    public static SortingCategory getItemNamespaceCategoryOverride(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        String namespace = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
+        return namespaceRuleCache.get(namespace);
+    }
 
     // --------------------------------------------------
     // EFFECTIVE CATEGORY ORDER

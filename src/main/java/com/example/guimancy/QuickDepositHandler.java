@@ -32,9 +32,6 @@ public final class QuickDepositHandler {
     private static final int LEFT_MOUSE_BUTTON =
             InputConstants.MOUSE_BUTTON_LEFT;
 
-    private static final int MAIN_INVENTORY_START = 9;
-    private static final int MAIN_INVENTORY_END = 35;
-    private static final int HOTBAR_START = 0;
 
 
     @SubscribeEvent
@@ -48,7 +45,8 @@ public final class QuickDepositHandler {
 
         Minecraft minecraft = Minecraft.getInstance();
 
-        if (!InputConstants.isKeyDown(InputConstants.KEY_SPACE)) {
+        if (!GuimancyClient.areGuiButtonsVisible()
+                || !SortKeyMappings.TRANSFER_ALL_MODIFIER.isDown()) {
             return;
         }
 
@@ -68,8 +66,13 @@ public final class QuickDepositHandler {
         AbstractContainerMenu menu = screen.getMenu();
 
         if (minecraft.player.containerMenu != menu
-                || !isSupportedInventory(menu)
-                || !menu.getCarried().isEmpty()) {
+                || !supportsWithdraw(menu)
+                || ContainerMenuSafety.isIgnored(screen)) {
+            return;
+        }
+
+        if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted Space+click transfer: cursor is not empty");
             return;
         }
 
@@ -88,17 +91,14 @@ public final class QuickDepositHandler {
 
         if (clickedSlot.container == playerInventory) {
 
-            int inventoryIndex = clickedSlot.getSlotIndex();
+            if (!supportsDeposit(menu)) {
+                return;
+            }
 
             boolean includeHotbar =
                     Config.INCLUDE_HOTBAR_WHEN_DEPOSITING.get();
-
-            int firstAllowedSlot = includeHotbar
-                    ? HOTBAR_START
-                    : MAIN_INVENTORY_START;
-
-            if (inventoryIndex < firstAllowedSlot
-                    || inventoryIndex > MAIN_INVENTORY_END) {
+            if (!InventorySlotUtils.isStorageSlot(
+                    clickedSlot, playerInventory, includeHotbar)) {
                 return;
             }
 
@@ -108,7 +108,7 @@ public final class QuickDepositHandler {
                     minecraft,
                     menu,
                     playerInventory,
-                    firstAllowedSlot
+                    includeHotbar
             );
 
             return;
@@ -123,51 +123,22 @@ public final class QuickDepositHandler {
         );
     }
 
-    private static boolean isSupportedInventory(
-            AbstractContainerMenu menu
-    ) {
-
+    private static boolean supportsDeposit(AbstractContainerMenu menu) {
         return menu instanceof ChestMenu
                 || menu instanceof ShulkerBoxMenu
                 || menu instanceof HopperMenu
-                || menu instanceof DispenserMenu
-                || menu instanceof AbstractFurnaceMenu;
+                || menu instanceof DispenserMenu;
     }
 
-    private static Slot findSlotAt(
-            AbstractContainerScreen<?> screen,
-            double mouseX,
-            double mouseY
-    ) {
-
-        double relativeX = mouseX - screen.getLeftPos();
-        double relativeY = mouseY - screen.getTopPos();
-
-        for (Slot slot : screen.getMenu().slots) {
-
-            if (!slot.isActive()) {
-                continue;
-            }
-
-            boolean hovering =
-                    relativeX >= slot.x - 1
-                            && relativeX < slot.x + 17
-                            && relativeY >= slot.y - 1
-                            && relativeY < slot.y + 17;
-
-            if (hovering) {
-                return slot;
-            }
-        }
-
-        return null;
+    private static boolean supportsWithdraw(AbstractContainerMenu menu) {
+        return supportsDeposit(menu) || menu instanceof AbstractFurnaceMenu;
     }
 
     private static void depositPlayerInventory(
             Minecraft minecraft,
             AbstractContainerMenu menu,
             Inventory playerInventory,
-            int firstAllowedSlot
+            boolean includeHotbar
     ) {
 
         for (int menuSlotIndex = 0;
@@ -180,10 +151,8 @@ public final class QuickDepositHandler {
                 continue;
             }
 
-            int inventoryIndex = slot.getSlotIndex();
-
-            if (inventoryIndex < firstAllowedSlot
-                    || inventoryIndex > MAIN_INVENTORY_END) {
+            if (!InventorySlotUtils.isStorageSlot(
+                    slot, playerInventory, includeHotbar)) {
                 continue;
             }
 
@@ -201,6 +170,7 @@ public final class QuickDepositHandler {
             );
 
             if (!menu.getCarried().isEmpty()) {
+                Guimancy.LOGGER.debug("Stopped Space+click deposit: cursor became non-empty");
                 return;
             }
         }
@@ -238,6 +208,7 @@ public final class QuickDepositHandler {
             );
 
             if (!menu.getCarried().isEmpty()) {
+                Guimancy.LOGGER.debug("Stopped Space+click withdrawal: cursor became non-empty");
                 return;
             }
         }

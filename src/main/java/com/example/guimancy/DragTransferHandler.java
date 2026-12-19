@@ -55,12 +55,18 @@ public final class DragTransferHandler {
 
         pendingStart = null;
 
+        if (!Config.ENABLE_DRAG_TRANSFER.get()) {
+            activeSession = null;
+            return;
+        }
+
         if (event.getButton() != LEFT_MOUSE_BUTTON) {
             activeSession = null;
             return;
         }
 
-        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) {
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)
+                || ContainerMenuSafety.isIgnored(screen)) {
             activeSession = null;
             return;
         }
@@ -92,6 +98,7 @@ public final class DragTransferHandler {
         }
 
         if (!menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Aborted Shift+drag transfer: cursor is not empty");
             activeSession = null;
             return;
         }
@@ -204,6 +211,12 @@ public final class DragTransferHandler {
         }
 
         if (event.getScreen() != session.screen) {
+            activeSession = null;
+            return;
+        }
+
+        if (!Config.ENABLE_DRAG_TRANSFER.get()
+                || ContainerMenuSafety.isIgnored(session.screen)) {
             activeSession = null;
             return;
         }
@@ -327,13 +340,11 @@ public final class DragTransferHandler {
 
         if (sourceIsPlayerInventory) {
 
-            int inventoryIndex = slot.getSlotIndex();
-
-            if (inventoryIndex < 0 || inventoryIndex > 35) {
+            if (!InventorySlotUtils.isStorageSlot(slot, playerInventory, true)) {
                 return;
             }
 
-            boolean isHotbarSlot = inventoryIndex < 9;
+            boolean isHotbarSlot = slot.getSlotIndex() < InventorySlotUtils.HOTBAR_SIZE;
 
             if (isHotbarSlot
                     && !Config.INCLUDE_HOTBAR_WHEN_DRAGGING_OUT.get()) {
@@ -361,6 +372,7 @@ public final class DragTransferHandler {
         }
 
         if (!session.menu.getCarried().isEmpty()) {
+            Guimancy.LOGGER.debug("Stopped Shift+drag transfer: cursor became non-empty");
             activeSession = null;
         }
     }
